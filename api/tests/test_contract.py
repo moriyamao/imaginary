@@ -465,3 +465,61 @@ def test_v12_queue_for_every_top_label_independent_of_review(tmp_path, label, th
         ]
         assert body["needs_review"] is review
         assert body["queue"] == routing_contract()["routes"][label]
+
+
+# v1.3: binding-text PR #36; authored BEFORE opening ML #35 or API/UI source.
+def explanation_artifact(tmp_path, *, threshold=0.1, bad_shape=False):
+    model, meta = artifact(tmp_path)
+    vectorizer = TfidfVectorizer(vocabulary=["alpha", "beta", "gamma", "delta"],
+                                use_idf=False, norm=None, ngram_range=(1, 2))
+    vectorizer.fit(["alpha beta gamma delta"])
+    classifier = LogisticRegression()
+    classifier.classes_ = np.array(LABELS)
+    classifier.coef_ = np.zeros((77, 4))
+    classifier.coef_[LABELS.index("card_arrival")] = [1, 2, 2, -1]
+    classifier.intercept_ = np.zeros(77)
+    classifier.intercept_[LABELS.index("card_arrival")] = 8
+    classifier.n_features_in_ = 4
+    if bad_shape:
+        classifier.coef_ = np.zeros((77, 3))
+    joblib.dump(Pipeline([("tfidf", vectorizer), ("lr", classifier)]), model)
+    metadata = json.loads(meta.read_text(encoding="utf-8"))
+    metadata["sha256"] = hashlib.sha256(model.read_bytes()).hexdigest()
+    metadata["review_threshold"] = threshold
+    meta.write_text(json.dumps(metadata), encoding="utf-8")
+    return model, meta
+
+
+@pytest.mark.parametrize("threshold,review", [(0.1, False), (0.99999999, True)])
+def test_v13_api_returns_top_label_evidence_independent_of_review(tmp_path, caplog,
+                                                                 threshold, review):
+    model, meta = explanation_artifact(tmp_path, threshold=threshold)
+    raw = "ALPHA, BETA; GAMMA DELTA"
+    with real_client(model, meta) as loaded:
+        first = assert_prediction(loaded.post("/predict", json={"text": raw}),
+                                  "qa-controlled-1")
+        assert first["label"] == "card_arrival"
+        assert first["evidence"] == ["beta", "gamma", "alpha"]
+        assert first["needs_review"] is review
+        assert first["queue"] == "cards"
+        assert loaded.post("/predict", json={"text": raw}).json() == first
+    assert raw not in caplog.text
+    assert all(term not in caplog.text for term in first["evidence"])
+
+
+def test_v13_api_oov_has_empty_evidence(tmp_path):
+    model, meta = explanation_artifact(tmp_path)
+    with real_client(model, meta) as loaded:
+        body = assert_prediction(loaded.post("/predict", json={"text": "unseenword"}),
+                                 "qa-controlled-1")
+        assert body["evidence"] == []
+
+
+def test_v13_coefficient_mismatch_safe_internal_error(tmp_path, caplog):
+    model, meta = explanation_artifact(tmp_path, bad_shape=True)
+    sentinel = "QA_PRIVATE_EXPLANATION_731e"
+    with real_client(model, meta) as loaded:
+        assert loaded.get("/health").json()["model_loaded"] is True
+        assert_error(loaded.post("/predict", json={"text": sentinel}),
+                     500, "internal_error", sentinel)
+    assert sentinel not in caplog.text
