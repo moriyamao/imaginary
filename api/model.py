@@ -26,6 +26,7 @@ class Prediction:
 
 class StubModel:
     version = "stub-0"
+    review_threshold = 0.5
 
     def predict(self, text: str) -> Prediction:
         return Prediction(
@@ -45,6 +46,9 @@ class JoblibModel:
             raise ModelLoadError(f"metadata file unreadable: {meta_path} ({type(exc).__name__})") from exc
         except (ValueError, KeyError, TypeError) as exc:
             raise ModelLoadError(f"metadata file is invalid: {meta_path}") from exc
+        threshold = meta.get("review_threshold")
+        if isinstance(threshold, bool) or not isinstance(threshold, (int, float)) or not 0 < threshold < 1:
+            raise ModelLoadError("metadata review_threshold must be a number between 0 and 1 (exclusive)")
 
         if not model_path.is_file():
             raise ModelLoadError(f"model file not found: {model_path}")
@@ -69,6 +73,7 @@ class JoblibModel:
 
         self._pipeline = pipeline
         self.version = str(version)
+        self.review_threshold = float(threshold)
 
     def predict(self, text: str) -> Prediction:
         probabilities = self._pipeline.predict_proba([text])[0]

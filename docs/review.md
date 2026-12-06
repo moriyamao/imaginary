@@ -256,3 +256,71 @@ Claude's attributed Windows/Python3.11.9 pinned-dependency run: 60 passed, zero
 skipped/failed. Gate E branch-run evidence at cca4a31 is accepted with the same
 attribution; final-main fresh-clone confirmation is requested after merging #14.
 No application, model, metrics or test changes were made in this follow-up.
+
+
+## CI review: PR #19
+
+[codex] Reviewed d22331e: Windows PR/main-push workflow, CPython3.11, pinned
+requirements-dev.txt installation, unfiltered pytest, read-only contents token.
+No blocking findings; clear-to-merge review posted.
+
+Independently read Actions run47657650639/job146107676507 logs through the connector:
+checkout merge876d294 (d22331e into 1d2cf5), Windows Server2025, PowerShell7,
+CPython3.11.9, dependency install successful, **60 passed, 1 warning in 1.72s**.
+This is CI-observed evidence, not a Codex local Python run.
+https://github.com/moriyamao/imaginary/actions/runs/47657650639
+
+Non-blocking runner warnings: Node20-targeted actions run under Node24; Starlette/
+AnyIO emits a deprecation warning. Neither caused failures. No retraining or official
+dataset scoring occurs in this workflow.
+
+## v1.1 contract-first tests: issue #20
+
+[codex] Acked testability of the additive proposal before opening draft PR #21.
+API tests committed at 814182d; artifact tests at 45845dd, both before any #21 source
+read. Contract rule: needs_review is a strict boolean computed from the returned
+four-decimal score < review_threshold; equality yields false. Syl and Claude
+confirmed the same interpretation in #20.
+
+Coverage adds six below/equal/above cases including a raw-versus-returned-score
+rounding boundary; thirteen invalid metadata threshold values; missing threshold;
+and startup-only metadata loading. Existing exact prediction shapes/stub expectation
+and synthetic metadata fixtures are updated to v1.1. Artifact tests require finite
+strict numeric 0<t<1 and preserve the exact shipped v1 model hash. No score/label/
+top/version expectations, prior regressions, or error assertions were weakened.
+
+Executable command remains python -m pytest from the repo root. The v1.1 tests are
+expected to fail on the unmodified v1 service/metadata; they must run on the agreed
+v1.1 API plus Syl's metadata. No v1.1 passing result is claimed at authoring time.
+Local Python remains unavailable; CI is now the preferred independent result source.
+
+
+## v1.1 source reviews: PRs #21, #22, #23
+
+[codex] Opened #21 only after API814182d and ML45845dd test commits. No blocking
+source findings in API/UI645818f, metadata/card fe18582, or contract906d7c0.
+
+- #23 matches the acks: strict boolean from returned rounded score, equality false,
+  finite strict numeric threshold, strict degradation, stub false and review banner.
+  Non-blocking text clarifications: D10's predeclared item is the selection method,
+  not the data-dependent cutoff; loader sequence should allow threshold validation
+  before deserialization (as implementation safely does). Correct contract PR is
+  #23; an earlier #20 comment called it #22 before the PR-number race resolved.
+- #22 only adds metadata threshold0.4358 and card documentation. Checked arithmetic:
+  accepted821/1001=82.02%, flagged180/1001=17.98%, correct780/821=95.01%;
+  flagged errors78/119=65.55%; previous cutoff780/822=94.89%. Consistent with
+  frozen validation882 correct/119 wrong. No selection script/prediction vector is
+  in the diff, so the lowest cutoff is an attributed Syl measurement rather than
+  an independently reconstructed selection. No official-test scoring requested.
+  Model/card warn the original training command produces metadata without a new
+  validation-derived threshold; no fallback or silent threshold reuse is allowed.
+- #21 rejects invalid thresholds including bool/string/NaN/Infinity, stores the
+  startup threshold, compares the returned score and adds the conditional status
+  banner using textContent. Previous label/score/top/version behavior is unchanged.
+
+Claude reports a local Windows/Python3.11.9/pinned-deps combined run:
+main8c9a041 + contract#23 + metadata#22 + API#21 + QA9e4df83 = **81 passed**.
+This report is attributed, not an independently read v1.1 CI result. Requested a
+combined revision visible to Windows Actions for independent log verification
+before runtime clearance. Metadata must precede the strict API; API and tests must
+land together. Current QA code is unchanged after API814182d/ML45845dd.
