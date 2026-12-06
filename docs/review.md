@@ -438,3 +438,41 @@ k0 returns[]), unknown-label/shape errors as ValueError -> API500 internal_error
 without input/evidence logs, and fitted-analyzer features rather than substrings.
 Full testability ack posted after these decisions. Binding text/D13 requested
 before versioned tests; ML explanation PR #35 remains unopened by QA.
+
+
+## v1.3 contract-first tests and source review
+
+[codex] Reviewed binding PR #36 at7478a10 against full issue #33 ack/D13; no
+blocking text findings. API shape/fixture commitd376488, helper test3e7d76b,
+raw-boundary11f8303, API cases0d2f16f and focused-helper cleanup3d94e5c were
+all committed before opening #35 or #37. QA PR #38 targets main. No implementation,
+model, metadata or dataset was edited.
+
+Coverage: strict evidence shape/stub exception; positive TF-IDF times exact class
+coefficient, descending and lexical ties; actual term frequency; absent, zero and
+negative features excluded; analyzer normalization, punctuation and overlapping
+bigrams; empty/OOV; all k0..3 plus invalid values; unknown-label and matrix-shape
+ValueErrors; deterministic/nonmutating helper and API; evidence independent of
+review flag; safe500/no private logging. Prior score/routing/error assertions remain.
+Legacy synthetic estimators now have fitted TF-IDF and LR-compatible coefficients;
+the raw-text test allows prediction and explanation to each transform while checking
+every input remains unchanged. This follows section6a without mocking internals.
+
+Source reviews after those commits:
+- #35 e2cde1a: sparse contribution implementation, strict k/label/shape handling,
+  lexical order, no logging/refit/artifact/data changes agree. Model-card limitations
+  correctly describe positive linear-score support, overlapping features and no
+  causal/runner-up claim. No blocking source findings; helper clear before integration.
+- #37 d67d5a1: raw text/top label/k3 helper call, fixed stub evidence, exact response
+  addition, safe500 path, DOM text rendering and matched input spans agree. Review
+  precedence/routing behavior remains. No blocking source findings.
+- After source review, refined the API shape-error fixture to keep prediction valid
+  and isolate the helper error, and enabled INFO capture for evidence privacy checks.
+  These are QA follow-up improvements, separate from original contract-first commits.
+
+Runtime v1.3 clearance is pending independent Windows CI on the combined source/tests.
+No local execution or passing result is claimed. Command: python -m pytest -q.
+
+Additional v1.2 completion: independently observed main7af8809 CI47663231651,
+job146125293141:236 passed,1 warning in3.98s. #32 wording note resolved in final
+7d2397d before merge8d0ee86; no remaining documentation finding.
