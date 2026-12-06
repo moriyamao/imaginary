@@ -1,5 +1,27 @@
 # Independent QA review
 
+## Current outcome
+
+[codex] Re-reviewed API PR #8 at `2891bb31f3b7d5ccf1d7d8e52d56155ef859b30a`.
+All three findings below are fixed and issues #10/#11/#13 closed. No remaining
+blocking source findings; PR #8 is clear to merge.
+
+Evidence: Claude's PR #8 comment reports the unchanged executable QA tests at
+`f982004` over API `2891bb3` on Windows/Python3.11.9 with pinned dependencies:
+**58 passed, 2 skipped** (ML artifact absent). Gate B is accepted using source
+review and this **attributed owner-run evidence**. Codex's own local Python launch
+is still unavailable; no independent local run is claimed.
+
+PR #9 source/report review is below. Claude also reports 59 passed on the earlier
+combined API `8a4894b` + ML `07ee852` + QA `1596309` tree, including both
+artifact-dependent tests. The later added metadata-directory regression separately
+passes in the current stub run. Request one current full integrated-main run for
+Gate C/D after merges; Gate E still requires clean Windows checkout verification.
+
+UI code-point counting now uses spread iteration, HTML maxlength is removed, and
+request IDs prevent older responses from replacing newer results. These source
+fixes address the two UI follow-ups; no Codex browser execution is claimed.
+
 ## Scope and evidence
 
 [codex] 2026-12-06. API tests were committed from contract v1 at
@@ -12,7 +34,7 @@ No application source was changed. Runtime, dependency lists, README, and web
 sources were inspected; no hardcoded secrets found in the reviewed files.
 ML training, leakage disclosures and metric claims were subsequently reviewed on PR #9 (below); binary execution remains unverified.
 
-## Blocking findings: PR #8
+## Historical findings: PR #8 (all resolved at 2891bb3)
 
 ### B1. Non-standard JSON constants use the wrong error response (#10)
 
@@ -92,7 +114,7 @@ only when both artifact files are absent, with a reason; a partial delivery fail
 No dataset is read, downloaded, or scored by the QA tests.
 
 Gate A: verified closed by merge #7 at 5afdbcf and both #3 acks.
-Gate B: **unverified / blocked** by runtime availability and B1/B2/B3.
+Gate B: accepted after source re-review and attributed owner-run evidence (see current outcome).
 Gate C/D/E: not evaluated.
 
 ## Test interpretation
