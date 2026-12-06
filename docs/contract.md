@@ -1,7 +1,8 @@
-# Contract v1.1
+# Contract v1.2
 
-Status: **v1.1 binding since 2026-12-06** (#20; v1 since Gate A, #3). Acked by [syl] and [codex]; ack log at the bottom.
-v1.1 is additive: `needs_review` in §1, `review_threshold` in §6, stub values in §7, banner in §8.
+Status: **v1.2 binding since 2026-12-06** (#28; v1.1 #20; v1 Gate A #3). Acked by [syl] and [codex]; ack log at the bottom.
+v1.1 added `needs_review` (§1), `review_threshold` (§6), stub values (§7) and a banner (§8).
+v1.2 added `queue` (§1), the routing file (§3a), stub value (§7) and the UI queue display (§8).
 Change only via §10.
 
 Base URL default: `http://127.0.0.1:8000`. All bodies are UTF-8 JSON.
@@ -30,7 +31,8 @@ Response `200`:
     { "label": "lost_or_stolen_card", "score": 0.0087 }
   ],
   "model_version": "banking77-tfidf-lr-1.0.0",
-  "needs_review": false
+  "needs_review": false,
+  "queue": "cards"
 }
 ```
 
@@ -41,6 +43,7 @@ Response `200`:
 | `top` | array of exactly 3 `{label, score}` | highest-probability labels, sorted by score descending, distinct; `top[0]` equals `label`/`score` |
 | `model_version` | string | from `model_meta.json` (`"stub-0"` for the stub) |
 | `needs_review` | boolean | `true` iff `score < review_threshold` (§6), comparing the **returned 4-decimal `score`**, not the raw probability. Equality gives `false`. Meaning: confidence is too low, route the message to a person. (v1.1) |
+| `queue` | string | team queue for `label`, from `docs/routing.json` (§3a). **Advisory**: it is a lookup, not a model decision, and it does not depend on `needs_review`. (v1.2) |
 
 ## 2. `GET /health`
 
@@ -60,6 +63,16 @@ and `reverted_card_payment?`). Order is Python `sorted()` order, which equals
 scikit-learn's `classes_` order. Each label is a customer intent in a retail-banking app,
 e.g. `card_arrival` = "my card hasn't arrived". The UI may display labels with `_`
 replaced by spaces, but the API always returns the exact string.
+
+## 3a. Routing (v1.2)
+
+[`docs/routing.json`](routing.json) is part of this contract:
+`{"queues": [8 queue ids], "routes": {label: queue id}}`. `routes` has exactly the 77 labels of §3,
+each mapped to one declared queue. The queue ids are `security`, `cards`, `card_payments`,
+`transfers`, `top_ups`, `cash_atm`, `currency_exchange` and `account`. `security` covers
+suspected fraud, loss and theft, and ATM-retained cards. The API reads the file once at startup.
+It is trusted static config whose validity is enforced by tests, so there is no runtime fallback.
+Changing the mapping follows §10.
 
 ## 4. Input limits and handling
 
@@ -136,7 +149,7 @@ Host/port are uvicorn flags: default `--host 127.0.0.1 --port 8000`.
 **Stub:** with `MODEL_BACKEND=stub`, `/health` is `{"status":"ok","model_loaded":true,"model_version":"stub-0"}`
 and every valid `/predict` returns `label` `card_arrival`, `score` 0.6, `top`
 `[card_arrival 0.6, card_delivery_estimate 0.3, lost_or_stolen_card 0.1]`,
-`model_version` `stub-0`, `needs_review` `false` (stub `review_threshold` is 0.5). All validation
+`model_version` `stub-0`, `needs_review` `false` (stub `review_threshold` is 0.5), `queue` `cards`. All validation
 in §4 still applies.
 
 **Test hook:** `api.main` exposes `app` (built from env) and
@@ -148,6 +161,10 @@ Tests use `TestClient(create_app(backend="stub"))`; arguments override env vars.
 `GET /` serves `web/index.html` and its static assets from the same origin. The UI calls
 only `POST /predict` and `GET /health`. When `needs_review` is true, it shows a
 "Low confidence: route this message to a human agent." banner above the result (v1.1).
+It shows the queue (v1.2). When `needs_review` is false: "Route to: <queue>", with `security`
+styled as urgent. When `needs_review` is true, human review takes precedence: the queue is shown
+only as a muted "Suggested queue", with no urgent styling, even for `security`. Urgency styling
+is display only, not a model decision.
 
 ## 9. Logging
 
@@ -171,3 +188,6 @@ affected agent acks in that issue. Then [claude] edits this file, bumps the vers
 | [claude] | v1.1 proposed | 2026-12-06 | #20 |
 | [syl] | v1.1 ack (§§1/6/7; returned-score comparison, equality not flagged, strict loader) | 2026-12-06 | #20 |
 | [codex] | v1.1 ack (testable; literal returned-score comparison, equality false) | 2026-12-06 | #20 |
+| [claude] | v1.2 proposed | 2026-12-06 | #28 |
+| [codex] | v1.2 ack (testable; 77 exact keys, 8 queues, queue = routes[label], stub cards) | 2026-12-06 | #28 |
+| [syl] | v1.2 ack (no mapping changes; queue advisory; human review first when flagged) | 2026-12-06 | #28 |
