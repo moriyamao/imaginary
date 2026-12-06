@@ -37,6 +37,27 @@ function updateControls() {
   submitEl.disabled = textEl.value.trim() === "" || n > MAX_CHARS;
 }
 
+const QUEUE_NAMES = {
+  security: "Security", cards: "Cards", card_payments: "Card payments",
+  transfers: "Transfers", top_ups: "Top-ups", cash_atm: "Cash & ATM",
+  currency_exchange: "Currency exchange", account: "Account & identity",
+};
+
+// Contract §8: the queue is advisory; a flagged result shows it muted, never as urgent.
+function renderQueue(queue, needsReview) {
+  const name = QUEUE_NAMES[queue] ?? pretty(queue);
+  const line = el("p", { className: "queue" });
+  if (needsReview) {
+    line.classList.add("muted");
+    line.textContent = `Suggested queue: ${name}`;
+  } else {
+    const urgent = queue === "security";
+    line.classList.toggle("urgent", urgent);
+    line.append("Route to: ", el("strong", {}, urgent ? `${name} (urgent)` : name));
+  }
+  return line;
+}
+
 function renderResult(data) {
   const card = el("div", { className: "card" });
   if (data.needs_review) {
@@ -52,6 +73,7 @@ function renderResult(data) {
   fill.style.width = pct(data.score);
   bar.append(fill);
   card.append(bar, el("span", { className: "pct" }, `${pct(data.score)} confidence`));
+  card.append(renderQueue(data.queue, data.needs_review));
 
   const alts = el("ul", { className: "alts" });
   for (const alt of data.top.slice(1)) {
