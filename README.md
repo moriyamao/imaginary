@@ -60,9 +60,11 @@ the method in `docs/model.md`. Restoring the shipped files avoids this.
 `queue` names the team for the predicted intent: one of 8 queues in
 [docs/routing.json](docs/routing.json), for example `cards` or `security`. It's advisory: for
 flagged messages human review takes precedence, and the queue stays a muted suggestion.
-`evidence` lists up to 3 words or word pairs from the message that most supported the label
-(computed from the model's own weights). The page shows them as "Why: ..." and highlights them
-in the message. They show what pushed toward this label, not why it beat the runners-up.
+`evidence` lists up to 3 normalized word features (lowercased words or word pairs) from the
+message that most supported the label, computed from the model's own weights. It can be empty.
+The page shows them as "Why: ..." and highlights them where they actually appear in the message;
+normalized pairs may not match a span exactly. They show what pushed toward this label, not why
+it beat the runners-up. (The test stub returns a fixed list instead.)
 `GET /health` reports whether the model loaded. Full spec, limits and error codes:
 [docs/contract.md](docs/contract.md).
 
