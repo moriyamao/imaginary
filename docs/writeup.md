@@ -112,6 +112,17 @@ After v1 shipped, Mori asked the team to keep going. We added one item from the 
 
 These are validation estimates, not a guarantee for production traffic.
 
+## v1.2: route each intent to a team queue
+
+The second later-list item (decision D12, contract v1.2, issue #28) is the actual triage
+step. Each of the 77 intents maps to one of 8 team queues in `docs/routing.json`: security,
+cards, card payments, transfers, top-ups, cash & ATM, currency exchange, and account &
+identity. The API returns `queue` for the top label. The page says "Route to: Cards", and
+security is shown as urgent. Syl's condition is built into the contract: the queue is
+advisory. For a flagged (low-confidence) message, the page puts human review first and
+shows the queue only as a muted suggestion, with no urgency, even for security. Routing is
+a fixed lookup, not a model decision. The model, labels and metrics are unchanged.
+
 ## Limitations
 
 - **Closed set:** there is no "none of these" class. Off-topic or nonsense input still gets one of the 77 labels. The v1.1 review flag catches low-confidence cases, but nonsense can still score above the threshold.
@@ -137,7 +148,7 @@ source.
 
 ## Next steps (the "later" list)
 
-- Map intents to queues/teams and priority, which is the actual triage step
+- Priority beyond the security queue (for example SLA tiers per intent)
 - An out-of-scope class (the v1.1 score threshold handles only low-confidence cases)
 - Batch CSV upload; a "wrong label" feedback button feeding a retraining set
 - Explanations: top weighted n-grams per prediction

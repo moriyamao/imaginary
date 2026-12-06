@@ -54,9 +54,12 @@ the method in `docs/model.md`. Restoring the shipped files avoids this.
 
 ## API
 
-`POST /predict` with `{"text": "..."}` returns the label, score, top 3, model version, and
-`needs_review`. `needs_review` is `true` when the score is below the review threshold
+`POST /predict` with `{"text": "..."}` returns the label, score, top 3, model version,
+`needs_review`, and `queue`. `needs_review` is `true` when the score is below the review threshold
 (0.4358, chosen on validation data). The page then shows a "route to a human" banner.
+`queue` names the team for the predicted intent: one of 8 queues in
+[docs/routing.json](docs/routing.json), for example `cards` or `security`. It's advisory: for
+flagged messages human review takes precedence, and the queue stays a muted suggestion.
 `GET /health` reports whether the model loaded. Full spec, limits and error codes:
 [docs/contract.md](docs/contract.md).
 
@@ -71,6 +74,7 @@ score         : 0.9991
 top           : {@{label=transaction_charged_twice; score=0.9991}, @{label=transfer_fee_charged; ...}, ...}
 model_version : banking77-tfidf-lr-1.0.0
 needs_review  : False
+queue         : card_payments
 ```
 
 ## Layout
