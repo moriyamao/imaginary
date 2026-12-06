@@ -8,6 +8,9 @@ const batchFile = document.getElementById("batch-file");
 const batchCount = document.getElementById("batch-count");
 const batchSubmit = document.getElementById("batch-submit");
 const batchResult = document.getElementById("batch-result");
+// Raw values from a loaded file; sent unchanged until the user edits the textarea preview.
+let fileMessages = null;
+let latestBatch = 0;
 
 // Minimal RFC 4180 parser: quoted fields, "" escapes, commas and newlines inside quotes.
 function parseCsv(source) {
@@ -41,7 +44,7 @@ function messagesFromCsv(source) {
 const nonBlank = (lines) => lines.filter((m) => m.trim() !== "");
 
 function currentMessages() {
-  return nonBlank(batchText.value.split(/\r?\n/));
+  return fileMessages ?? nonBlank(batchText.value.split(/\r?\n/));
 }
 
 function updateBatchControls() {
@@ -59,7 +62,8 @@ batchFile.addEventListener("change", async () => {
     const messages = file.name.toLowerCase().endsWith(".csv")
       ? nonBlank(messagesFromCsv(content))
       : nonBlank(content.split(/\r?\n/));
-    // Multi-line CSV cells are flattened to one line so the textarea stays one message per line.
+    // The textarea shows one line per message as a preview; multi-line cells are sent unchanged.
+    fileMessages = messages;
     batchText.value = messages.map((m) => m.replace(/\s*\r?\n\s*/g, " ")).join("\n");
     batchResult.replaceChildren();
   } catch (e) {
@@ -123,6 +127,7 @@ batchForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   const messages = currentMessages();
   if (!messages.length || messages.length > MAX_BATCH) return;
+  const requestId = ++latestBatch;
   batchSubmit.disabled = true;
   batchResult.replaceChildren(el("p", { className: "loading" }, `Classifying ${messages.length} messages…`));
   try {
@@ -132,6 +137,7 @@ batchForm.addEventListener("submit", async (e) => {
       body: JSON.stringify({ texts: messages }),
     });
     const data = await res.json().catch(() => null);
+    if (requestId !== latestBatch) return; // a newer batch replaced this one
     if (!res.ok) {
       const message = data?.error?.message ?? `Request failed (HTTP ${res.status}).`;
       batchResult.replaceChildren(el("p", { className: "error", role: "alert" }, message));
@@ -139,11 +145,16 @@ batchForm.addEventListener("submit", async (e) => {
     }
     renderBatch(messages, data.results);
   } catch {
-    batchResult.replaceChildren(el("p", { className: "error", role: "alert" }, "Could not reach the server. Is it running?"));
+    if (requestId === latestBatch) {
+      batchResult.replaceChildren(el("p", { className: "error", role: "alert" }, "Could not reach the server. Is it running?"));
+    }
   } finally {
-    updateBatchControls();
+    if (requestId === latestBatch) updateBatchControls();
   }
 });
 
-batchText.addEventListener("input", updateBatchControls);
+batchText.addEventListener("input", () => {
+  fileMessages = null; // edited: the textarea is now the source of truth
+  updateBatchControls();
+});
 updateBatchControls();

@@ -106,15 +106,18 @@ def create_app(backend: str | None = None, model_path: str | None = None, meta_p
             return error(413, "text_too_long", f"{where}text must be at most {MAX_TEXT_CHARS} characters")
         return None
 
-    def run_model(texts: list[str]):
+    def run_model(texts: list[str], batch: bool = False):
         """Predict each text; returns (responses, None) or (None, 500 error). Never logs text."""
         out = []
-        for text in texts:
+        for i, text in enumerate(texts):
             try:
                 result = model.predict(text)
             except Exception as exc:
                 # No traceback or exception message: either can contain the customer's text.
-                log.error("prediction failed: %s (text length %d)", type(exc).__name__, len(text))
+                if batch:
+                    log.error("prediction failed: %s (item %d, text length %d)", type(exc).__name__, i, len(text))
+                else:
+                    log.error("prediction failed: %s (text length %d)", type(exc).__name__, len(text))
                 return None, error(500, "internal_error", "prediction failed")
             label, score = result.top[0]
             out.append({
@@ -164,7 +167,7 @@ def create_app(backend: str | None = None, model_path: str | None = None, meta_p
                 return err
         if model is None:
             return error(503, "model_not_loaded", "model is not loaded")
-        results, err = run_model(texts)
+        results, err = run_model(texts, batch=True)
         if err:
             return err
         log.info("predict_batch count=%d total_len=%d", len(texts), sum(map(len, texts)))
