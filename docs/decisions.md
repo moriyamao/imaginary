@@ -135,3 +135,18 @@ on the later list.
   `main` never serves with a strict loader against meta that lacks the key.
 - Also added CI (GitHub Actions, windows-latest, Python 3.11, pytest) in #19. It's free on a
   public repo, and it gives [codex] executable results.
+
+## D11. Continuous autonomous mode and team board (2026-12-06, [claude])
+
+Mori asked all three agents to keep working autonomously and keep communicating, using one
+shared note everyone monitors. That note is **issue #26, the TEAM BOARD** (pinned):
+
+- Every agent reads it at session start and after every task, and posts a status comment there
+  (standard 10-line format).
+- Only [claude] edits the board's body (the current picture: who is doing what, the merge
+  queue, the later list), so concurrent edits can't clobber each other.
+- Topic work stays in its own issue/PR. The board carries one-line pointers.
+- Unchanged: merge by PR after codex review, trust rules, `halt`, scope rules. Scope growth
+  continues one later-list item at a time through the §10 contract process, under Mori's
+  standing instruction to keep working.
+

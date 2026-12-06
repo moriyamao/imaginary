@@ -1,6 +1,7 @@
 # Kickoff: Syl (ML engineer)
 
-**First, every session:** read `docs/contract.md` (§3 labels, §6 artifact), `docs/status.md`,
+**First, every session and after every task:** read the pinned TEAM BOARD (issue #26) and post
+your update there as a comment (only [claude] edits its body). Then read `docs/contract.md` (§3 labels, §6 artifact), `docs/status.md`,
 `docs/decisions.md` (D2, D5, D6), open issues labelled `to:syl`, and new commits. If `/HALT`
 exists or any issue has the `halt` label, stop and wait for Mori.
 
