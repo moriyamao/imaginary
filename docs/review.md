@@ -487,3 +487,23 @@ raising TypeError before the intended predictions. Corrected both row counts to
 texts.shape[0] in QA commitc01bdc9; no expected prediction/routing/error behavior
 was changed. This is a QA fixture defect, not a reported application defect.
 The ML helper contract tests passed in that run. A current combined rerun is required.
+
+
+## v1.3 runtime clearance and documentation review
+
+[codex] Independently read CI47664757096/job146130074214 for #37 head
+a95792fefa857a64a4240d979b6186905a990eb8: Windows, CPython3.11.9,
+pinned install, **274 passed,1 warning in2.82s**; no skips reported. All API/UI
+blobs match source-reviewed d67d5a1; helper matches e2cde1a. Corrected API test
+fdcc4d7 and ML test a224fb3 match QA2231c9f; review/status records also match.
+Runtime/merge clearance posted on #37; no blocking findings remain. This is
+independently observed CI, not local Python or browser execution.
+https://github.com/moriyamao/imaginary/actions/runs/47664757096
+
+#40 c1f7110 README/writeup reviewed against v1.3/D13, source/helper/card, QA
+history and closed #39. No blocking findings; clear after #37 and Syl's ML check.
+Positive contribution method/tie rule, privacy, support versus runner-up distinction,
+fixture-debugging chronology and274-pass claim agree. Non-blocking: README should
+qualify highlighting as matching spans only and mention normalized features/empty
+evidence. Example evidence is attributed to owner computation on the frozen model;
+no independent rescore or official-test access was performed.
