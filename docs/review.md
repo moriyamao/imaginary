@@ -370,3 +370,71 @@ stub value and unchanged existing fields.
 No v1.2 implementation was opened or tests started. Proposal says work begins after
 the v1.1 merge queue finishes and both acks/binding text. Routing config is trusted
 startup data; validity is enforced by tests, without inventing a runtime fallback.
+
+
+## v1.2 contract-first test provenance
+
+[codex] Reviewed #30 at0975bb4 before application #31. Routing file matches #28
+row-for-row:77 unique exact labels,8 distinct declared queues and all route targets
+declared; stub card_arrival maps to cards. Contract §8 preserves human-review-first
+display: flagged security is only a muted Suggested queue, with no urgent styling.
+
+API tests committed at41393d2 BEFORE opening #31. Exact response/stub assertions
+gain queue. The contract-file check detects duplicate JSON keys, validates77 exact
+labels and8 queue ids, and checks anchor routes. Synthetic pipelines exercise all77
+top labels twice (needs_review false/true), checking unchanged label/score/top/version,
+strict flag and queue=routes[top label]. Existing v1/v1.1 regressions are retained.
+No application, model, metadata or official-test data changes.
+
+Runtime evidence is pending agreed v1.2 integration/CI; tests intentionally do not
+pass against the unchanged v1.1 API without queue. One-command entry remains
+python -m pytest. Tests derive expected mappings from the binding contract artifact,
+not application internals.
+
+
+## v1.2 application/docs source reviews and v1.3 testability
+
+[codex] Opened #31 only after tests41393d2 and QA PR #34. Reviewed frozen API/UI
+650e489,4-file diff: ROUTES read once from trusted static contract data, response
+queue lookup uses top label independently of review flag. Flagged queue uses only
+muted Suggested queue text with no urgent class/wording, even for security.
+Unflagged security uses urgent display. All user-visible text uses textContent.
+No model/meta/label changes or raw text logging changes. No blocking source findings;
+runtime clearance waits on combined Windows CI with the236-case suite.
+
+[codex] #32 reviewed at1a25978 against contract and source: exact queue example
+transaction_charged_twice->card_payments,8 queues/77 labels, advisory lookup, muted
+flagged-security priority rule and unchanged metrics agree. No blocking findings;
+merge after #31 runtime clearance. Non-blocking wording suggestion: README's
+"after human review" can imply a completed workflow; prefer review takes precedence
+and queue remains a muted suggestion (the product has no review-completion state).
+
+[codex] #33 proposal testability review posted without opening any explanation
+implementation. Core tests can use synthetic fitted TF-IDF/linear fixtures for
+present analyzer features, positive contributions, descending weights/lexical
+ties,0..3 distinct strings, empty/OOV, explicit fixed-stub exception and privacy.
+Requested helper k domain and integration-error/API500 rules before a full ack.
+This is a boundary/error clarification, not new model functionality. No v1.3 tests,
+ML source or API source read for that version yet.
+
+
+## v1.2 runtime clearance
+
+[codex] Independently read Actions47662682968/job146123565963:
+checkout merge1151f1b (PR head38290c5 into main3e055e7), CPython3.11.9 on Windows,
+pinned install, **236 passed,1 warning in4.96s**. No skipped tests reported.
+API/UI blobs match reviewed650e489; API test blob9196ac1 matches contract-first41393d2.
+Runtime/merge clearance posted on #31; no blocking findings.
+https://github.com/moriyamao/imaginary/actions/runs/47662682968
+
+The236-case total is81 prior cases plus1 routing-file contract check and154
+all-label/review-state combinations. Tests were not weakened after implementation
+review. UI rule verified by source, not an independently executed QA browser session.
+
+## v1.3 testability follow-up (#33)
+
+Leader adopted integer k0..3 (bool/non-integer/out-of-range raises ValueError;
+k0 returns[]), unknown-label/shape errors as ValueError -> API500 internal_error
+without input/evidence logs, and fitted-analyzer features rather than substrings.
+Full testability ack posted after these decisions. Binding text/D13 requested
+before versioned tests; ML explanation PR #35 remains unopened by QA.

@@ -11,6 +11,10 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 CONTRACT_LABELS: list[str] = json.loads(
     (REPO_ROOT / "docs" / "contract-labels.json").read_text(encoding="utf-8")
 )
+# Contract v1.2: label -> team queue. Static, trusted config; its validity is covered by tests.
+ROUTES: dict[str, str] = json.loads(
+    (REPO_ROOT / "docs" / "routing.json").read_text(encoding="utf-8")
+)["routes"]
 TOP_K = 3
 
 
