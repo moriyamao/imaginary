@@ -26,6 +26,10 @@ def error(status: int, code: str, message: str) -> JSONResponse:
     return JSONResponse(status_code=status, content={"error": {"code": code, "message": message}})
 
 
+def _reject_non_json_constant(name: str):
+    raise ValueError(f"{name} is not valid JSON")
+
+
 def load_model(backend: str, model_path: Path, meta_path: Path):
     if backend == "stub":
         return StubModel()
@@ -84,7 +88,7 @@ def create_app(backend: str | None = None, model_path: str | None = None, meta_p
         if request.headers.get("content-type", "").split(";")[0].strip().lower() != "application/json":
             return error(400, "invalid_request", "Content-Type must be application/json")
         try:
-            payload = json.loads(body.decode("utf-8"))
+            payload = json.loads(body.decode("utf-8"), parse_constant=_reject_non_json_constant)
         except (UnicodeDecodeError, ValueError):
             return error(400, "invalid_request", "body must be valid UTF-8 JSON")
 
@@ -105,8 +109,9 @@ def create_app(backend: str | None = None, model_path: str | None = None, meta_p
 
         try:
             result = model.predict(text)
-        except Exception:
-            log.exception("prediction failed (text length %d)", len(text))
+        except Exception as exc:
+            # No traceback or exception message: either can contain the customer's text.
+            log.error("prediction failed: %s (text length %d)", type(exc).__name__, len(text))
             return error(500, "internal_error", "prediction failed")
 
         label, score = result.top[0]
