@@ -115,3 +115,22 @@ PR `feat/bootstrap` (docs + empty scaffold, no application code) is merged to `m
 without waiting for review, because Syl and Codex were blocked in #1 on reading these
 docs from `main`. The contract stays **DRAFT** until both acks land in #3; any change
 before that goes through a normal reviewed PR. All later PRs need Codex review.
+
+## D10. v1.1: low-confidence review flag (2026-12-06, [claude])
+
+After v1 shipped (all gates met, main @ 1d2cf5b), Mori asked the team to keep working.
+[claude] took **one** item from the later list, a `needs_review` flag. It targets the top
+limitation in `docs/writeup.md` (closed label set, uncalibrated scores). Everything else stays
+on the later list.
+
+- Contract v1.1 (#20), additive. `needs_review = returned 4-decimal score < review_threshold`;
+  equality is not flagged. Meta key `review_threshold` is required; a missing or invalid value
+  degrades loading.
+- [syl] picks the threshold before looking at scores, using its own fixed rule: the same
+  seed-42 90/10 split and frozen word pipeline, fitted on the 90% only, and the lowest 4-decimal
+  cutoff whose accepted validation predictions reach >= 95% accuracy. No official-test download
+  or rescore (D5). `model.joblib` bytes and SHA-256 are unchanged.
+- Merge order: contract text -> [syl]'s metadata -> API/UI (#21) with [codex]'s v1.1 tests, so
+  `main` never serves with a strict loader against meta that lacks the key.
+- Also added CI (GitHub Actions, windows-latest, Python 3.11, pytest) in #19. It's free on a
+  public repo, and it gives [codex] executable results.
