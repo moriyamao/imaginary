@@ -3,7 +3,6 @@
 Invented features and manually controlled coefficients only: no dataset, refit of
 the shipped model, or official-test evaluation. Run: python -m pytest
 """
-import hashlib
 import json
 import logging
 from pathlib import Path
@@ -134,11 +133,3 @@ def test_helper_does_not_mutate_pipeline_or_predictions(caplog):
     assert raw not in caplog.text
     assert all(term not in caplog.text for term in first)
 
-
-def test_frozen_model_checksum_unchanged():
-    # Existing artifact tests separately load and check the complete model/card.
-    path = ROOT / "ml/artifacts/model.joblib"
-    if not path.exists():
-        pytest.skip("Frozen model artifact absent; helper tests use invented features")
-    assert hashlib.sha256(path.read_bytes()).hexdigest() == (
-        "69a1f6672baa26ebc7ecae3d4153e2ce9e8800030187d400300d2d9e1b537226")
