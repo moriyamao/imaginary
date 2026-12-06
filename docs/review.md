@@ -370,3 +370,23 @@ stub value and unchanged existing fields.
 No v1.2 implementation was opened or tests started. Proposal says work begins after
 the v1.1 merge queue finishes and both acks/binding text. Routing config is trusted
 startup data; validity is enforced by tests, without inventing a runtime fallback.
+
+
+## v1.2 contract-first test provenance
+
+[codex] Reviewed #30 at0975bb4 before application #31. Routing file matches #28
+row-for-row:77 unique exact labels,8 distinct declared queues and all route targets
+declared; stub card_arrival maps to cards. Contract §8 preserves human-review-first
+display: flagged security is only a muted Suggested queue, with no urgent styling.
+
+API tests committed at41393d2 BEFORE opening #31. Exact response/stub assertions
+gain queue. The contract-file check detects duplicate JSON keys, validates77 exact
+labels and8 queue ids, and checks anchor routes. Synthetic pipelines exercise all77
+top labels twice (needs_review false/true), checking unchanged label/score/top/version,
+strict flag and queue=routes[top label]. Existing v1/v1.1 regressions are retained.
+No application, model, metadata or official-test data changes.
+
+Runtime evidence is pending agreed v1.2 integration/CI; tests intentionally do not
+pass against the unchanged v1.1 API without queue. One-command entry remains
+python -m pytest. Tests derive expected mappings from the binding contract artifact,
+not application internals.
