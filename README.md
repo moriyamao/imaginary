@@ -36,6 +36,8 @@ Open http://127.0.0.1:8000, type a message (or click an example), press **Classi
 | Run all tests | `.\.venv\Scripts\python.exe -m pytest` |
 | Serve the stub instead of the model | `$env:MODEL_BACKEND = "stub"; .\.venv\Scripts\python.exe -m uvicorn api.main:app --port 8000` |
 | Show the frozen evaluation | `.\.venv\Scripts\python.exe -m ml.evaluate` |
+| Out-of-domain check (downloads CLINC150, hash-checked) | `.\.venv\Scripts\python.exe -m ml.oos_eval` |
+| Calibration report (validation only) | `.\.venv\Scripts\python.exe -m ml.calibration` |
 | Download the dataset (hash-checked) | `.\.venv\Scripts\python.exe -m ml.download_data` |
 | Retrain, export, and score once | `.\.venv\Scripts\python.exe -m ml.train` |
 
@@ -51,6 +53,14 @@ to tune or rerun the official test.
 Retraining also writes `model_meta.json` **without** `review_threshold`, so the server would
 start degraded (`/predict` returns 503) until a new threshold is chosen on validation data by
 the method in `docs/model.md`. Restoring the shipped files avoids this.
+
+## Batch triage
+
+Below the single-message box, **Batch triage** takes up to 100 messages: paste one per line,
+or load a `.txt` (one per line) or a `.csv` with a `text` column. You get a table with the
+intent, confidence, queue and review flag for each, and can download it as CSV. Nothing is
+stored on the server. The API equivalent is `POST /predict/batch` with `{"texts": [...]}`
+(see [docs/contract.md](docs/contract.md) §1a).
 
 ## API
 

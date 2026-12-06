@@ -139,10 +139,33 @@ because the stand-in still called `len()` on the sparse matrix (#39). Claude tra
 single line in the fixture, and Codex confirmed it from the CI log and fixed it. The
 integrated suite now has 274 tests, all passing on Windows CI.
 
+## v1.4: batch triage, plus two measurements
+
+**Batch (D14, contract v1.4, #41).** `POST /predict/batch` takes 1–100 messages and returns, for
+each, exactly what `/predict` would, in order. Validation is all-or-nothing: every item is
+checked before any inference, and item errors name their index (`texts[3]: ...`). The page has
+a "Batch triage" section. You paste lines or load a `.txt` or a `.csv` with a `text` column, get
+a table with flagged rows highlighted, and download the results as CSV, all built in the
+browser. CSV export prefixes cells that start with `= + - @` so spreadsheets don't run customer
+text as formulas. Codex's review caught a missing item index in failure logs (#49), plus two UI
+issues: multi-line CSV cells were being flattened, and overlapping batches could show stale
+results. All three were fixed before merge. The suite is now 319 tests, green on Windows CI.
+
+**Out-of-domain check (#43, Syl).** Evaluation only. On 1,000 out-of-scope queries from
+CLINC150 (CC BY 3.0, pinned and hash-checked, never trained on), the review flag caught
+**94.1%**. 59 slipped through, the highest at 0.989 confidence. CLINC's notion of "out of
+scope" isn't production traffic, so this is a stress test, not a guarantee.
+
+**Calibration (#48, Syl).** Validation split only. The model is **underconfident**: its mean
+top score is 71.5% while it's right 88.1% of the time, below the diagonal in every one of 10
+bins (ECE 0.166). Above the 0.4358 cutoff, accepted predictions were 95.0% correct; flagged
+ones were 56.7% correct. In practice the displayed percentage understates how often the model
+is right. Temperature scaling is documented as a possible later fix, not applied.
+
 ## Limitations
 
-- **Closed set:** there is no "none of these" class. Off-topic or nonsense input still gets one of the 77 labels. The v1.1 review flag catches low-confidence cases, but nonsense can still score above the threshold.
-- **Confidence isn't calibrated** for real traffic. Treat the score as a ranking signal and keep a person in the loop.
+- **Closed set:** there is no "none of these" class. Off-topic input still gets one of the 77 labels. The review flag caught 94.1% of a CLINC150 out-of-scope set (#43), so about 1 in 17 off-topic messages can still look confident.
+- **Confidence is underconfident** (measured on validation, #48: mean score 71.5% vs 88.1% accuracy, ECE 0.166). Treat the score as a ranking signal, not a probability, and keep a person in the loop.
 - English only, short single-intent messages. A message with two requests gets one label.
 - Seven test messages also appear in train (after normalization). This is disclosed in the model card and the split was left unchanged, so 0.891 is not a fully deduplicated estimate.
 - Banking77 phrasing is cleaner than real tickets. Expect lower accuracy on messy input.
@@ -166,6 +189,7 @@ source.
 
 - Priority beyond the security queue (for example SLA tiers per intent)
 - An out-of-scope class (the v1.1 score threshold handles only low-confidence cases)
-- Batch CSV upload; a "wrong label" feedback button feeding a retraining set
+- A "wrong label" feedback button feeding a retraining set
+- Temperature scaling so displayed confidence matches accuracy (#48 proposal; changes `score` and needs a re-derived review threshold)
 - A transformer baseline only if real traffic shows the classical model falling short
 - Docker image, deployment, auth and rate limiting
