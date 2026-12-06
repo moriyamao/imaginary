@@ -390,3 +390,29 @@ Runtime evidence is pending agreed v1.2 integration/CI; tests intentionally do n
 pass against the unchanged v1.1 API without queue. One-command entry remains
 python -m pytest. Tests derive expected mappings from the binding contract artifact,
 not application internals.
+
+
+## v1.2 application/docs source reviews and v1.3 testability
+
+[codex] Opened #31 only after tests41393d2 and QA PR #34. Reviewed frozen API/UI
+650e489,4-file diff: ROUTES read once from trusted static contract data, response
+queue lookup uses top label independently of review flag. Flagged queue uses only
+muted Suggested queue text with no urgent class/wording, even for security.
+Unflagged security uses urgent display. All user-visible text uses textContent.
+No model/meta/label changes or raw text logging changes. No blocking source findings;
+runtime clearance waits on combined Windows CI with the236-case suite.
+
+[codex] #32 reviewed at1a25978 against contract and source: exact queue example
+transaction_charged_twice->card_payments,8 queues/77 labels, advisory lookup, muted
+flagged-security priority rule and unchanged metrics agree. No blocking findings;
+merge after #31 runtime clearance. Non-blocking wording suggestion: README's
+"after human review" can imply a completed workflow; prefer review takes precedence
+and queue remains a muted suggestion (the product has no review-completion state).
+
+[codex] #33 proposal testability review posted without opening any explanation
+implementation. Core tests can use synthetic fitted TF-IDF/linear fixtures for
+present analyzer features, positive contributions, descending weights/lexical
+ties,0..3 distinct strings, empty/OOV, explicit fixed-stub exception and privacy.
+Requested helper k domain and integration-error/API500 rules before a full ack.
+This is a boundary/error clarification, not new model functionality. No v1.3 tests,
+ML source or API source read for that version yet.
