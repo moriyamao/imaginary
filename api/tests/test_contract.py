@@ -49,7 +49,7 @@ class ContractClassifier(LogisticRegression):
     def predict_proba(self, texts):
         if self.fail:
             raise RuntimeError("inference failure: " + ContractClassifier.seen[-1])
-        scores = np.zeros((len(texts), len(self.classes_)))
+        scores = np.zeros((texts.shape[0], len(self.classes_)))
         scores[:, :3] = [0.612345, 0.287655, 0.1]
         return scores
 
@@ -438,7 +438,7 @@ class RoutingClassifier(ContractClassifier):
 
     def predict_proba(self, texts):
         i = LABELS.index(self.target_label)
-        scores = np.zeros((len(texts), len(LABELS)))
+        scores = np.zeros((texts.shape[0], len(LABELS)))
         scores[:, i] = 0.6
         scores[:, (i + 1) % len(LABELS)] = 0.3
         scores[:, (i + 2) % len(LABELS)] = 0.1

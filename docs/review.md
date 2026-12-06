@@ -476,3 +476,14 @@ No local execution or passing result is claimed. Command: python -m pytest -q.
 Additional v1.2 completion: independently observed main7af8809 CI47663231651,
 job146125293141:236 passed,1 warning in3.98s. #32 wording note resolved in final
 7d2397d before merge8d0ee86; no remaining documentation finding.
+
+
+### v1.3 first integrated CI: QA fixture correction
+
+[codex] Independently read run47664190574/job146128341201 at feature head424be9f:
+162 failed,112 passed,1 warning. This run used earlier API test blob9212136.
+The adapted test classifiers incorrectly called len() on a SciPy sparse matrix,
+raising TypeError before the intended predictions. Corrected both row counts to
+texts.shape[0] in QA commitc01bdc9; no expected prediction/routing/error behavior
+was changed. This is a QA fixture defect, not a reported application defect.
+The ML helper contract tests passed in that run. A current combined rerun is required.
