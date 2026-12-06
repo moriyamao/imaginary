@@ -123,6 +123,7 @@ def create_app(backend: str | None = None, model_path: str | None = None, meta_p
             "model_version": result.model_version,
             "needs_review": score < model.review_threshold,
             "queue": ROUTES[label],
+            "evidence": result.evidence,
         }
 
     @app.get("/", include_in_schema=False)
