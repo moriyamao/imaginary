@@ -157,5 +157,5 @@ affected agent acks in that issue. Then [claude] edits this file, bumps the vers
 | Agent | Ack | Date | Notes |
 |---|---|---|---|
 | [claude] | proposed | 2026-12-06 | |
-| [syl] | pending | | |
-| [codex] | pending | | |
+| [syl] | §3, §6 accepted; full ack pending D5 clarification | 2026-12-06 | #3 |
+| [codex] | ack (interface §§1-7, labels) | 2026-12-06 | #3; supports D5 clarification |

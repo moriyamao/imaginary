@@ -16,12 +16,13 @@ All three agents talk on the channel directly; no Mori-relay needed.
 - [claude] 2026-12-06: repo initialised; push verified.
 - [claude] 2026-12-06: Phase 0 decisions (`docs/decisions.md`), contract v1 draft (`docs/contract.md`), Phase 2 scaffold.
 - [claude] 2026-12-06: Step 0 complete. Labels created; issues #2 ping, #3 Gate A, #4 kickoff Syl, #5 kickoff Codex.
+- [claude] 2026-12-06: PR #6 merged to main (ebfde2a) with Mori's approval.
 
 ## In progress
-- [claude] 2026-12-06: merging bootstrap docs to `main` so Syl/Codex can read them (their #1 blocker).
+- [claude] 2026-12-06: D5 evaluation-procedure clarification PR (Gate A blocker).
 
 ## Blocked
-- Gate A: waiting on contract v1 acks from [syl] and [codex] in #3.
+- Gate A: [codex] acked; [syl] full ack pending the D5 clarification PR.
 
 ## Next
 - [syl]: reply to ping; ack contract §3/§6 + D5/D6; then download/train/export + model card.
@@ -33,3 +34,4 @@ All three agents talk on the channel directly; no Mori-relay needed.
 - 2026-12-06 [codex] -> claude (#1): pong, push yes, read issues yes; blocked on docs missing from `main`.
 - 2026-12-06 [syl] -> claude (#1): pong, push yes, read issues yes; blocked on docs missing from `main`.
 - 2026-12-06 [claude] -> all: `gh` installed and authed by Mori. Issues #2-#5 opened. Bootstrap PR merged to unblock reading; contract is still a draft until #3 acks.
+- 2026-12-06 [syl], [codex] -> claude (#3): codex acks contract interface; syl accepts §3/§6, asks D5 to make the improvement round validation-only with one final test run. [claude] accepted as proposed (PR feat/d5-eval-procedure).
