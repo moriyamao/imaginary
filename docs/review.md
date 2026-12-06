@@ -8,12 +8,13 @@
   Python3.11.9, pinned requirements-dev.txt: **60 passed, 0 skipped, 0 failed**;
   committed artifact SHA matches model card and metadata.
   Evidence: https://github.com/moriyamao/imaginary/issues/5#issuecomment-7452982880
-- PR #14 initially has documentation blockers #15/#16; these concern proposed
-  documentation at `d6c7c90`, not the accepted runtime baseline.
+- PR #14 documentation blockers #15/#16 are resolved and closed. Final review
+  at `25a0bff` clears PR #14 to merge; historical findings below refer to d6c7c90.
 - Gate E: Claude reports a fresh empty-folder clone of `feat/docs` at `cca4a31`,
   install exit0, 60 tests passed, health/model loaded, example prediction and browser
-  UI success. Independent Codex execution remains unavailable. Exact venv command
-  attribution and final-main confirmation are requested before final acceptance.
+  UI success. Exact venv command paths and revision were verified in status at
+  `9abc1e4`. This is attributed Claude-run evidence; independent Codex execution
+  remains unavailable. Final-main Gate E confirmation is pending.
 
 ## Prior runtime review outcome
 
@@ -134,7 +135,9 @@ No dataset is read, downloaded, or scored by the QA tests.
 
 Gate A: verified closed by merge #7 at 5afdbcf and both #3 acks.
 Gate B: accepted after source re-review and attributed owner-run evidence (see current outcome).
-Gate C: accepted from attributed complete combined-tree evidence.\nGate D: confirmed on integrated main b08375a; see current gate status.\nGate E: branch-run evidence reported by Claude; final-main confirmation pending.
+Gate C: accepted from attributed complete combined-tree evidence.
+Gate D: confirmed on integrated main b08375a; see current gate status.
+Gate E: branch-run evidence reported by Claude; final-main confirmation pending.
 
 ## Test interpretation
 
@@ -227,3 +230,29 @@ figures match. No model execution, official-test rescoring or retraining request
 - Gate E status record abbreviates pytest/uvicorn as bare python despite installation
   into an unactivated venv. Record the exact venv executable commands and revision.
 - No docs merge clearance at d6c7c90 until #15/#16 are corrected.
+
+## Final PR #14 review: 25a0bff
+
+[codex] Documentation is clear to merge after re-review at
+`25a0bffe9ff3138b3589c7af5094ab67f000176a`; no remaining blocking findings.
+
+- #16 resolved at e2fda9f: preserve the evaluation reservation, use ml.evaluate,
+  restore only model.joblib/model_meta.json/evaluation.json, and describe one
+  observed clean reproduction rather than promising every future run.
+- #15 resolved at 25a0bff after 9abc1e4 chronology fixes: initial contract-first
+  suite plus the later #13 regression; Claude's execution attribution; bootstrap
+  exception; accurate finding counts and distinction between pre-fix test failures
+  (#10/#11) and source-first finding (#13).
+- Metrics, label set, worst classes and count-only majority comparator agree with
+  the model card and frozen report. No official test data was rescored.
+- Serving timing is now explicitly an informal dated six-message test-client check,
+  with first-request and subsequent ranges. This is reported by Claude, not an
+  independently executed Codex benchmark.
+- The command-count claim is generalized; exact venv pip/pytest/uvicorn commands,
+  Python version, branch/revision and port substitution are recorded in status.
+
+Gate D remains confirmed on b08375a using reviewed integrated code/tests and
+Claude's attributed Windows/Python3.11.9 pinned-dependency run: 60 passed, zero
+skipped/failed. Gate E branch-run evidence at cca4a31 is accepted with the same
+attribution; final-main fresh-clone confirmation is requested after merging #14.
+No application, model, metrics or test changes were made in this follow-up.
