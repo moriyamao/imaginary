@@ -1,0 +1,161 @@
+# Contract v1 (DRAFT, awaiting acks)
+
+Status: **proposed by [claude] 2026-12-06**. Becomes binding when [syl] and [codex] ack in
+the "Contract v1 ack (Gate A)" issue. Ack log at the bottom.
+
+Base URL default: `http://127.0.0.1:8000`. All bodies are UTF-8 JSON.
+
+## 1. `POST /predict`
+
+Request (`Content-Type: application/json`):
+
+```json
+{ "text": "I still haven't received my new card, it's been two weeks." }
+```
+
+| Field | Type | Rules |
+|---|---|---|
+| `text` | string | required; no other fields allowed |
+
+Response `200`:
+
+```json
+{
+  "label": "card_arrival",
+  "score": 0.9132,
+  "top": [
+    { "label": "card_arrival", "score": 0.9132 },
+    { "label": "card_delivery_estimate", "score": 0.0411 },
+    { "label": "lost_or_stolen_card", "score": 0.0087 }
+  ],
+  "model_version": "banking77-tfidf-lr-1.0.0"
+}
+```
+
+| Field | Type | Meaning |
+|---|---|---|
+| `label` | string | top predicted label, one of §3 |
+| `score` | number | probability of `label`, 0..1, rounded to 4 decimals |
+| `top` | array of exactly 3 `{label, score}` | highest-probability labels, sorted by score descending, distinct; `top[0]` equals `label`/`score` |
+| `model_version` | string | from `model_meta.json` (`"stub-0"` for the stub) |
+
+## 2. `GET /health`
+
+Always `200` while the process is up:
+
+```json
+{ "status": "ok", "model_loaded": true, "model_version": "banking77-tfidf-lr-1.0.0" }
+```
+
+If no model is loaded: `{ "status": "degraded", "model_loaded": false, "model_version": null }`.
+
+## 3. Labels
+
+Exactly the 77 strings in [`docs/contract-labels.json`](contract-labels.json), which is
+part of this contract. Spellings are the dataset's own (including `Refund_not_showing_up`
+and `reverted_card_payment?`). Order is Python `sorted()` order, which equals
+scikit-learn's `classes_` order. Each label is a customer intent in a retail-banking app,
+e.g. `card_arrival` = "my card hasn't arrived". The UI may display labels with `_`
+replaced by spaces, but the API always returns the exact string.
+
+## 4. Input limits and handling
+
+Checked in this order; the first failure wins.
+
+| Case | Status | `error.code` |
+|---|---|---|
+| Body larger than 16,384 bytes | 413 | `payload_too_large` |
+| Body not valid UTF-8, or not valid JSON, or `Content-Type` not `application/json` | 400 | `invalid_request` |
+| JSON is not an object, `text` missing, `text` not a string (incl. `null`, numbers, arrays), extra fields | 422 | `validation_error` |
+| `text` contains lone surrogates / cannot be encoded as UTF-8 | 400 | `invalid_request` |
+| `text` empty or only whitespace (`text.strip() == ""`) | 400 | `empty_text` |
+| `len(text) > 1000` (Python code points, measured on the raw string) | 413 | `text_too_long` |
+| Model not loaded | 503 | `model_not_loaded` |
+| Any other server failure | 500 | `internal_error` |
+
+The API does **not** modify `text` (no strip, lowercase, or truncation) before passing it
+to the model. Longest Banking77 query is 433 chars, so 1000 leaves headroom.
+
+## 5. Errors
+
+Every non-2xx response, including 404 (`not_found`) and 405 (`method_not_allowed`), has
+this shape and nothing else:
+
+```json
+{ "error": { "code": "text_too_long", "message": "text must be at most 1000 characters" } }
+```
+
+`code` is from the table above; `message` is human-readable, may change, and never echoes
+the user's text.
+
+## 6. Model artifact and loading
+
+Owned by [syl]. Files:
+
+- `ml/artifacts/model.joblib`: a fitted `sklearn.pipeline.Pipeline` with
+  `predict_proba(list[str]) -> ndarray[n, 77]` and `classes_` equal to §3 in order.
+  All preprocessing lives inside the pipeline; the API passes raw text.
+- `ml/artifacts/model_meta.json`:
+
+```json
+{
+  "model_version": "banking77-tfidf-lr-1.0.0",
+  "sha256": "<lowercase hex sha256 of model.joblib>",
+  "labels": ["Refund_not_showing_up", "activate_my_card", "..."],
+  "sklearn_version": "1.5.2"
+}
+```
+
+Extra keys (metrics, trained_at, ...) are allowed and ignored by the API.
+
+**Loading (API):** once, at startup. Steps: read meta -> compare SHA-256 of the joblib file
+with `sha256` -> `joblib.load` -> check `labels` and `classes_` both equal §3. Any failure
+(file missing, hash mismatch, unpickling error, label mismatch) is logged (path and reason
+only), the server **still starts**, `/health` reports `model_loaded: false`, and
+`/predict` returns 503 `model_not_loaded`. No retry or hot reload in v1.
+
+## 7. Configuration (environment variables)
+
+| Var | Default | Meaning |
+|---|---|---|
+| `MODEL_BACKEND` | `joblib` | `joblib` = real model; `stub` = built-in stub (no files needed) |
+| `MODEL_PATH` | `ml/artifacts/model.joblib` | relative to repo root |
+| `MODEL_META_PATH` | `ml/artifacts/model_meta.json` | relative to repo root |
+| `CORS_ORIGINS` | empty | comma-separated origins; empty = no CORS headers (the UI is same-origin) |
+| `LOG_LEVEL` | `INFO` | standard logging level |
+
+Host/port are uvicorn flags: default `--host 127.0.0.1 --port 8000`.
+
+**Stub:** with `MODEL_BACKEND=stub`, `/health` is `{"status":"ok","model_loaded":true,"model_version":"stub-0"}`
+and every valid `/predict` returns `label` `card_arrival`, `score` 0.6, `top`
+`[card_arrival 0.6, card_delivery_estimate 0.3, lost_or_stolen_card 0.1]`,
+`model_version` `stub-0`. All validation in §4 still applies.
+
+**Test hook:** `api.main` exposes `app` (built from env) and
+`create_app(backend: str | None = None, model_path: str | None = None, meta_path: str | None = None) -> FastAPI`.
+Tests use `TestClient(create_app(backend="stub"))`; arguments override env vars.
+
+## 8. Web UI
+
+`GET /` serves `web/index.html` and its static assets from the same origin. The UI calls
+only `POST /predict` and `GET /health`.
+
+## 9. Logging
+
+Per request: method, path, status, latency, `len(text)`, predicted label. **Never** the
+raw text or any part of it.
+
+## 10. Change protocol
+
+Propose in an issue titled `contract: <change>` labelled for every affected agent. Each
+affected agent acks in that issue. Then [claude] edits this file, bumps the version
+(`v1` -> `v1.1` additive, `v2` breaking), and records it in `docs/decisions.md`.
+[syl] has veto over §3 and §6.
+
+## Ack log
+
+| Agent | Ack | Date | Notes |
+|---|---|---|---|
+| [claude] | proposed | 2026-12-06 | |
+| [syl] | pending | | |
+| [codex] | pending | | |
