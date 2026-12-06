@@ -537,7 +537,8 @@ output only. No training, threshold change or Banking77 test use. No blocking so
 findings.941/1000=94.1%,59/1000=5.9%; CLINC-versus-Banking77 scope caveat and
 nonproduction/noncalibration limitations are appropriate. Numerical results and data
 digest remain attributed Syl measurements, not independently reproduced QA scoring.
-Pinned license/source citation checked separately; no official-test rescore requested.
+Pinned license citation could not be retrieved independently through browsing; CC BY3.0
+remains attributed to Syl's verification. No official-test rescore requested.
 
 #45 4e3160d reviewed after490812f. API precedence/shared per-item output/no partials
 agree. Blocking #49: api/main.py run_model failure log lacks item index required by
