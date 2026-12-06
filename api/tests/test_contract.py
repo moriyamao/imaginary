@@ -7,6 +7,7 @@ Run from repository root: python -m pytest
 import hashlib
 import json
 import logging
+import re
 from pathlib import Path
 
 import joblib
@@ -527,4 +528,165 @@ def test_v13_coefficient_mismatch_safe_internal_error(tmp_path, caplog):
         assert loaded.get("/health").json()["model_loaded"] is True
         assert_error(loaded.post("/predict", json={"text": sentinel}),
                      500, "internal_error", sentinel)
+    assert sentinel not in caplog.text
+
+
+# v1.4: authored from #44 BEFORE reading draft batch implementation #45.
+BATCH = "/predict/batch"
+
+
+def batch_error(response, status, code, index=None):
+    assert_error(response, status, code)
+    message = response.json()["error"]["message"]
+    if index is None:
+        assert "texts[" not in message
+    else:
+        assert message.startswith(f"texts[{index}]: ")
+
+
+@pytest.mark.parametrize("texts", [
+    ["one"], ["same"] * 100, ["  MiXeD  ", "卡 😀", "  MiXeD  "],
+    ["😀" * 1000], ["x" * 1000] * 100,
+])
+def test_v14_stub_exact_parity_order_duplicates(client, texts):
+    raw = json.dumps({"texts": texts}, ensure_ascii=False).encode()
+    response = client.post(BATCH, content=raw, headers={"Content-Type": "application/json"})
+    assert response.status_code == 200, response.text
+    assert response.json() == {"results": [
+        client.post("/predict", json={"text": text}).json() for text in texts
+    ]}
+    assert response.json()["results"] == [STUB] * len(texts)
+
+
+@pytest.mark.parametrize("value", [
+    None, [], "x", 7, {}, {"text": "x"}, {"texts": None}, {"texts": "x"},
+    {"texts": {}}, {"texts": []}, {"texts": ["x"] * 101},
+    {"texts": ["x"], "extra": 1},
+])
+def test_v14_envelope_errors_unindexed(client, value):
+    response = client.post(BATCH, content=json.dumps(value),
+                           headers={"Content-Type": "application/json"})
+    batch_error(response, 422, "validation_error")
+
+
+@pytest.mark.parametrize("item,status,code", [
+    (None,422,"validation_error"), (True,422,"validation_error"),
+    (1,422,"validation_error"), ([],422,"validation_error"), ({},422,"validation_error"),
+    ("",400,"empty_text"), (" \t\n",400,"empty_text"),
+    (" " * 1001,400,"empty_text"), ("x" * 1001,413,"text_too_long"),
+    ("😀" * 1001,413,"text_too_long"), ("\ud800",400,"invalid_request"),
+])
+def test_v14_indexed_item_errors(client, item, status, code):
+    batch_error(client.post(BATCH, content=json.dumps({"texts": ["ok", item]}),
+        headers={"Content-Type": "application/json"}), status, code, 1)
+
+
+@pytest.mark.parametrize("texts,status,code,index", [
+    (["", 1],400,"empty_text",0),
+    (["x" * 1001, None],413,"text_too_long",0),
+    (["ok", "\ud800", ""],400,"invalid_request",1),
+])
+def test_v14_first_item_failure_wins(client, texts, status, code, index):
+    batch_error(client.post(BATCH, content=json.dumps({"texts": texts}),
+        headers={"Content-Type": "application/json"}),status,code,index)
+
+
+@pytest.mark.parametrize("raw", [
+    b"", b"{", b'{"texts":["\xff"]}', b'{"texts":[NaN]}',
+    b'{"texts":[Infinity]}', b'{"texts":["x"]} trailing',
+])
+def test_v14_bad_json_utf8(client, raw):
+    batch_error(client.post(BATCH, content=raw,
+        headers={"Content-Type": "application/json"}),400,"invalid_request")
+
+
+@pytest.mark.parametrize("media", [None, "text/plain"])
+def test_v14_wrong_media(client, media):
+    headers = {} if media is None else {"Content-Type": media}
+    batch_error(client.post(BATCH,content=b'{"texts":["x"]}',headers=headers),
+                400,"invalid_request")
+
+
+def test_v14_body_boundary_and_single_endpoint_cap(client):
+    raw = b'{"texts":["ok"]}'
+    at_limit = raw + b" " * (131072-len(raw))
+    assert client.post(BATCH,content=at_limit,
+        headers={"Content-Type":"application/json"}).json() == {"results":[STUB]}
+    for body in [at_limit+b" ", b"\xff"*131073]:
+        batch_error(client.post(BATCH,content=body,
+            headers={"Content-Type":"text/plain"}),413,"payload_too_large")
+    # Valid per-item lengths can still exceed the independent UTF-8 body cap.
+    body=json.dumps({"texts":["😀"*1000]*100},ensure_ascii=False).encode()
+    batch_error(client.post(BATCH,content=body,
+        headers={"Content-Type":"application/json"}),413,"payload_too_large")
+    single=b'{"text":"ok"}'+b" "*16384
+    assert_error(client.post("/predict",content=single,
+        headers={"Content-Type":"application/json"}),413,"payload_too_large")
+
+
+def test_v14_validate_all_before_inference(tmp_path):
+    model,meta=artifact(tmp_path,fail=True)
+    ContractClassifier.seen.clear()
+    with real_client(model,meta) as loaded:
+        batch_error(loaded.post(BATCH,json={"texts":["valid", ""]}),
+                    400,"empty_text",1)
+    assert ContractClassifier.seen == []
+
+
+def test_v14_degraded_after_validation(tmp_path):
+    with real_client(tmp_path/"absent",tmp_path/"absent-meta") as loaded:
+        batch_error(loaded.post(BATCH,json={"texts":["valid"]}),503,"model_not_loaded")
+        batch_error(loaded.post(BATCH,json={"texts":["valid",""]}),400,"empty_text",1)
+
+
+def test_v14_real_parity_privacy_and_determinism(tmp_path,caplog):
+    model,meta=explanation_artifact(tmp_path)
+    texts=["ALPHA beta gamma","delta","ALPHA beta gamma","unseenword"]
+    caplog.set_level(logging.INFO)
+    with real_client(model,meta) as loaded:
+        singles=[assert_prediction(loaded.post("/predict",json={"text":t}),
+                                   "qa-controlled-1") for t in texts]
+        first=loaded.post(BATCH,json={"texts":texts})
+        assert first.status_code==200,first.text
+        assert first.json()=={"results":singles}
+        assert loaded.post(BATCH,json={"texts":texts}).json()==first.json()
+    assert all(t not in caplog.text for t in texts)
+    assert all(term not in caplog.text for b in singles for term in b["evidence"])
+
+
+def test_v14_inference_failure_no_partials_no_echo(tmp_path,caplog):
+    model,meta=artifact(tmp_path,fail=True)
+    sentinel="QA_PRIVATE_BATCH_FAILURE_6821"
+    caplog.set_level(logging.INFO)
+    with real_client(model,meta) as loaded:
+        response=loaded.post(BATCH,json={"texts":[sentinel,"valid"]})
+        batch_error(response,500,"internal_error")
+        assert sentinel not in response.text
+    assert sentinel not in caplog.text
+
+
+# Source-review follow-up: isolate a failure after one successful item.
+class BatchFaultClassifier(ContractClassifier):
+    def predict_proba(self, texts):
+        if "QA_PRIVATE_SECOND_ITEM" in ContractClassifier.seen[-1]:
+            raise RuntimeError(ContractClassifier.seen[-1])
+        return super().predict_proba(texts)
+
+
+def test_v14_failure_log_identifies_second_item(tmp_path, caplog):
+    model, meta = artifact(tmp_path)
+    joblib.dump(controlled_pipeline(BatchFaultClassifier()), model)
+    metadata = json.loads(meta.read_text(encoding="utf-8"))
+    metadata["sha256"] = hashlib.sha256(model.read_bytes()).hexdigest()
+    meta.write_text(json.dumps(metadata), encoding="utf-8")
+    caplog.set_level(logging.INFO)
+    sentinel = "QA_PRIVATE_SECOND_ITEM"
+    with real_client(model, meta) as loaded:
+        batch_error(loaded.post(BATCH,json={"texts":["alpha",sentinel]}),
+                    500,"internal_error")
+    failure_logs = " ".join(r.getMessage() for r in caplog.records
+                            if r.levelno >= logging.ERROR)
+    assert "RuntimeError" in failure_logs
+    assert re.search(r"(?:index|item)\s*[:=]?\s*1\b|(?:texts|batch)\[1\]",
+                     failure_logs), failure_logs
     assert sentinel not in caplog.text

@@ -16,6 +16,8 @@ from api.model import REPO_ROOT, ROUTES, JoblibModel, ModelLoadError, StubModel
 
 MAX_BODY_BYTES = 16_384
 MAX_TEXT_CHARS = 1000
+MAX_BATCH_BODY_BYTES = 131_072
+MAX_BATCH_ITEMS = 100
 WEB_DIR = REPO_ROOT / "web"
 HTTP_ERROR_CODES = {404: "not_found", 405: "method_not_allowed"}
 
@@ -76,55 +78,100 @@ def create_app(backend: str | None = None, model_path: str | None = None, meta_p
             return {"status": "degraded", "model_loaded": False, "model_version": None}
         return {"status": "ok", "model_loaded": True, "model_version": model.version}
 
-    @app.post("/predict")
-    async def predict(request: Request):
+    async def read_json(request: Request, max_bytes: int):
+        """Contract section 4, first three rows. Returns (payload, None) or (None, error response)."""
         declared = request.headers.get("content-length", "")
-        if declared.isdigit() and int(declared) > MAX_BODY_BYTES:
-            return error(413, "payload_too_large", f"request body must be at most {MAX_BODY_BYTES} bytes")
+        too_large = error(413, "payload_too_large", f"request body must be at most {max_bytes} bytes")
+        if declared.isdigit() and int(declared) > max_bytes:
+            return None, too_large
         body = await request.body()
-        if len(body) > MAX_BODY_BYTES:
-            return error(413, "payload_too_large", f"request body must be at most {MAX_BODY_BYTES} bytes")
-
+        if len(body) > max_bytes:
+            return None, too_large
         if request.headers.get("content-type", "").split(";")[0].strip().lower() != "application/json":
-            return error(400, "invalid_request", "Content-Type must be application/json")
+            return None, error(400, "invalid_request", "Content-Type must be application/json")
         try:
-            payload = json.loads(body.decode("utf-8"), parse_constant=_reject_non_json_constant)
+            return json.loads(body.decode("utf-8"), parse_constant=_reject_non_json_constant), None
         except (UnicodeDecodeError, ValueError):
-            return error(400, "invalid_request", "body must be valid UTF-8 JSON")
+            return None, error(400, "invalid_request", "body must be valid UTF-8 JSON")
 
-        if not isinstance(payload, dict) or set(payload) != {"text"} or not isinstance(payload["text"], str):
-            return error(422, "validation_error", 'body must be an object with exactly one string field "text"')
-        text = payload["text"]
-
+    def check_text(text: str, where: str):
+        """Contract section 4, per-text rows. `where` prefixes messages (for example "texts[3]: ")."""
         try:
             text.encode("utf-8")
         except UnicodeEncodeError:
-            return error(400, "invalid_request", "text must be valid Unicode")
+            return error(400, "invalid_request", f"{where}text must be valid Unicode")
         if not text.strip():
-            return error(400, "empty_text", "text must not be empty")
+            return error(400, "empty_text", f"{where}text must not be empty")
         if len(text) > MAX_TEXT_CHARS:
-            return error(413, "text_too_long", f"text must be at most {MAX_TEXT_CHARS} characters")
+            return error(413, "text_too_long", f"{where}text must be at most {MAX_TEXT_CHARS} characters")
+        return None
+
+    def run_model(texts: list[str], batch: bool = False):
+        """Predict each text; returns (responses, None) or (None, 500 error). Never logs text."""
+        out = []
+        for i, text in enumerate(texts):
+            try:
+                result = model.predict(text)
+            except Exception as exc:
+                # No traceback or exception message: either can contain the customer's text.
+                if batch:
+                    log.error("prediction failed: %s (item %d, text length %d)", type(exc).__name__, i, len(text))
+                else:
+                    log.error("prediction failed: %s (text length %d)", type(exc).__name__, len(text))
+                return None, error(500, "internal_error", "prediction failed")
+            label, score = result.top[0]
+            out.append({
+                "label": label,
+                "score": score,
+                "top": [{"label": lab, "score": s} for lab, s in result.top],
+                "model_version": result.model_version,
+                "needs_review": score < model.review_threshold,
+                "queue": ROUTES[label],
+                "evidence": result.evidence,
+            })
+        return out, None
+
+    @app.post("/predict")
+    async def predict(request: Request):
+        payload, err = await read_json(request, MAX_BODY_BYTES)
+        if err:
+            return err
+        if not isinstance(payload, dict) or set(payload) != {"text"} or not isinstance(payload["text"], str):
+            return error(422, "validation_error", 'body must be an object with exactly one string field "text"')
+        text = payload["text"]
+        if err := check_text(text, ""):
+            return err
         if model is None:
             return error(503, "model_not_loaded", "model is not loaded")
+        results, err = run_model([text])
+        if err:
+            return err
+        log.info("predict len=%d label=%s", len(text), results[0]["label"])
+        return results[0]
 
-        try:
-            result = model.predict(text)
-        except Exception as exc:
-            # No traceback or exception message: either can contain the customer's text.
-            log.error("prediction failed: %s (text length %d)", type(exc).__name__, len(text))
-            return error(500, "internal_error", "prediction failed")
-
-        label, score = result.top[0]
-        log.info("predict len=%d label=%s", len(text), label)
-        return {
-            "label": label,
-            "score": score,
-            "top": [{"label": lab, "score": s} for lab, s in result.top],
-            "model_version": result.model_version,
-            "needs_review": score < model.review_threshold,
-            "queue": ROUTES[label],
-            "evidence": result.evidence,
-        }
+    @app.post("/predict/batch")
+    async def predict_batch(request: Request):
+        payload, err = await read_json(request, MAX_BATCH_BODY_BYTES)
+        if err:
+            return err
+        if not isinstance(payload, dict) or set(payload) != {"texts"} or not isinstance(payload["texts"], list):
+            return error(422, "validation_error", 'body must be an object with exactly one list field "texts"')
+        texts = payload["texts"]
+        if not 1 <= len(texts) <= MAX_BATCH_ITEMS:
+            return error(422, "validation_error", f"texts must contain 1 to {MAX_BATCH_ITEMS} items")
+        # Items in ascending index; each fully checked (type, Unicode, empty, length) before the next.
+        for i, text in enumerate(texts):
+            if not isinstance(text, str):
+                return error(422, "validation_error", f"texts[{i}]: must be a string")
+            if err := check_text(text, f"texts[{i}]: "):
+                return err
+        if model is None:
+            return error(503, "model_not_loaded", "model is not loaded")
+        results, err = run_model(texts, batch=True)
+        if err:
+            return err
+        log.info("predict_batch count=%d total_len=%d", len(texts), sum(map(len, texts)))
+        return {"results": results}
 
     @app.get("/", include_in_schema=False)
     def index():

@@ -67,3 +67,15 @@ footer a { color: inherit; }
 .why { margin: 0; font-size: .9rem; color: var(--muted); }
 .quote { margin: 6px 0 0; padding: 8px 12px; border-left: 3px solid var(--line); font-size: .95rem; white-space: pre-wrap; word-break: break-word; }
 .quote mark { background: var(--warn-soft); color: inherit; border-radius: 3px; padding: 0 2px; }
+.batch { margin-top: 32px; }
+.batch h2 { margin: 0 0 4px; font-size: 1.15rem; }
+.batch .sub { margin: 0 0 12px; }
+.batch input[type=file] { font: inherit; font-size: .85rem; color: var(--muted); }
+#batch-result { margin-top: 16px; }
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; margin: 8px 0 12px; background: var(--card); }
+.batch-table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+.batch-table th, .batch-table td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.batch-table th { color: var(--muted); font-weight: 600; }
+.batch-table td.num { font-variant-numeric: tabular-nums; }
+.batch-table tr.flagged td { background: var(--warn-soft); }
+button.secondary { font: inherit; font-weight: 600; color: var(--accent); background: var(--accent-soft); border: 0; border-radius: 8px; padding: 8px 16px; cursor: pointer; }

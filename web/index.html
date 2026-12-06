@@ -32,11 +32,24 @@
       <p class="empty">Results will appear here.</p>
     </section>
 
+    <form id="batch-form" class="batch">
+      <h2>Batch triage</h2>
+      <p class="sub">Paste one message per line, or load a <code>.txt</code> (one per line) or <code>.csv</code> with a <code>text</code> column. Up to 100 messages. Nothing is stored.</p>
+      <textarea id="batch-text" rows="5" placeholder="One customer message per line"></textarea>
+      <div class="row">
+        <input id="batch-file" type="file" accept=".txt,.csv,text/plain,text/csv">
+        <span id="batch-count" class="count">0 / 100</span>
+      </div>
+      <button id="batch-submit" type="submit" disabled>Run batch</button>
+    </form>
+    <section id="batch-result" aria-live="polite"></section>
+
     <footer>
       Model trained on <a href="https://github.com/PolyAI-LDN/task-specific-datasets">Banking77</a> (PolyAI, CC BY 4.0).
       Scores are model confidence, not certainty.
     </footer>
   </main>
   <script src="/static/app.js"></script>
+  <script src="/static/batch.js"></script>
 </body>
 </html>

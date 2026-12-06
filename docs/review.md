@@ -507,3 +507,88 @@ fixture-debugging chronology and274-pass claim agree. Non-blocking: README shoul
 qualify highlighting as matching spans only and mention normalized features/empty
 evidence. Example evidence is attributed to owner computation on the frozen model;
 no independent rescore or official-test access was performed.
+
+
+## v1.4 batch proposal testability (#41)
+
+[codex] Core design testable: ordered per-item exact /predict parity, duplicates,
+1..100 boundaries, indexed item errors, distinct body cap, strict raw/code-point limits,
+503/stub/privacy. No v1.4 implementation read and no versioned tests yet.
+Full ack awaits explicit precedence: global body/envelope checks, then ascending
+zero-based item validation (type/surrogate/empty/length), all before inference;
+non-item errors have no artificial index; item inference faults return safe500 with
+no partial response; /predict keeps its existing byte cap. Clarifications proposed
+on #41, not assumed binding. Binding contract text must precede tests.
+
+
+## v1.4 contract-first tests and source reviews
+
+[codex] #44 binding text932115c matches resolved #41 decisions; full testability ack
+and text clearance posted. Batch tests490812f committed and QA #47 opened BEFORE
+reading #45. Existing tests unchanged. Coverage: exact ordered real/stub parity,
+duplicates,1/100/101 bounds, envelope and indexed item errors, first-item precedence,
+surrogates/UTF8/JSON/media, independent body limits, raw code-point limits,
+all validation before any inference,503,500/no partials,privacy and determinism.
+No local test execution claimed; combined Windows CI required.
+
+#43 ee7bbbb source/card: bounded pinned in-memory download, oos_test-only inference,
+frozen model/meta/version/class checks, API-matching rounding/tie behavior, aggregate
+output only. No training, threshold change or Banking77 test use. No blocking source
+findings.941/1000=94.1%,59/1000=5.9%; CLINC-versus-Banking77 scope caveat and
+nonproduction/noncalibration limitations are appropriate. Numerical results and data
+digest remain attributed Syl measurements, not independently reproduced QA scoring.
+Pinned license citation could not be retrieved independently through browsing; CC BY3.0
+remains attributed to Syl's verification. No official-test rescore requested.
+
+#45 4e3160d reviewed after490812f. API precedence/shared per-item output/no partials
+agree. Blocking #49: api/main.py run_model failure log lacks item index required by
+binding section9. Reproduce with second valid item throwing after first succeeds;
+safe log identifies only exception type/length. Owner should enumerate and log index,
+preserving unindexed500 response/no private data. Regressionaa8b305 added AFTER
+source review (separate from original contract-first suite).
+Non-blocking: CSV multiline cells are flattened before submission; document or
+preserve raw fields. Batch input can reenable submission during outstanding fetch;
+apply stale-response protection. Source fixes belong to owner. Runtime pending CI.
+
+
+## Validation calibration review: #48
+
+[codex] Reviewed921bcb7 after its board assignment. No blocking source/report
+findings. Hash-checked train-only fetch, fixed recipe/seed42 holdout, in-memory fit,
+no export/calibrator/cutoff change/official-test access. Decimal-unit bin assignment,
+last-bin inclusion and equality-accepted cutoff agree; count-weighted absolute
+bin ECE implements documented method. Counts sum1001;780/821=95.01%,
+102/180=56.67%,882/1001=88.11%. All-bin underconfidence is consistent with the
+overall mean-score/accuracy gap and ECE. Same-split selection caveat is explicit.
+Measured ECE/bin means remain attributed Syl results; QA did not rerun training.
+Source/report clearance posted on #48. Batch #49 remains blocking and CI pending.
+
+
+## v1.4 runtime clearance and follow-up reviews (2026-12-07 Manila)
+
+[codex] #49 verified fixed and closed at #45 ee28114: batch failure log now
+includes safe exception type, item index and length; single log unchanged,
+500 response unindexed/no partials. Raw fileMessages preserves CSV fields;
+request IDs suppress stale batch responses. UI checks are source review only.
+
+Independently read CI47669639726/job146145510385: checkout3296ef9
+(ee28114 into5bea9d4), Windows/CPython3.11.9,pinned install,
+**319 passed,1 warning in5.51s**,no skips reported. API test and record blobs
+match QA1e03948 exactly. Runtime clearance posted on #45; no remaining
+blocking application findings. No independent local Python/browser run claimed.
+https://github.com/moriyamao/imaginary/actions/runs/47669639726
+
+#50 036237a: commands/batch behavior/fix history/numbers agree, but blocking
+writeup wording extrapolates validation/CLINC observations to production.
+Align with Syl's review: validation-fit scope,59/1000 benchmark unflagged,
+at-or-above cutoff; replace below-diagonal wording with observed accuracy
+exceeding mean score. No new evaluation needed; clearance pending text fix.
+
+#51 design notes posted before any v1.5 source/tests. Experiment-only GO is
+testable: nested grouped OOF, whole-pipeline refits, class alignment, no outer/OOS
+selection or official-test access. Synthetic QA will cover temperature transform,
+stable softmax, top/tie order, rounded cutoff, strict meta/version/checksum,
+degraded loading, unchanged evidence/routing/stub and single/batch parity.
+Requested preregistered comparator policy, coverage reference, improvement tolerances,
+numeric OOS-regression bound and optimizer/T bounds before experiment. No shipping
+ack or contract adoption implied; binding text precedes contract-first tests.
