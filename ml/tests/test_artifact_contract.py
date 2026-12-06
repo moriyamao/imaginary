@@ -1,6 +1,7 @@
 """Artifact contract checks; never load or evaluate the official test dataset."""
 import hashlib
 import json
+import math
 from pathlib import Path
 
 import joblib
@@ -33,6 +34,11 @@ def exported():
     assert meta["labels"] == LABELS
     assert isinstance(meta["model_version"], str) and meta["model_version"].strip()
     assert meta["sklearn_version"] == "1.5.2"
+    threshold = meta["review_threshold"]
+    assert type(threshold) in (int, float)
+    assert math.isfinite(threshold) and 0 < threshold < 1
+    # v1.1 changes metadata only; model bytes remain the shipped v1 artifact.
+    assert digest == "69a1f6672baa26ebc7ecae3d4153e2ce9e8800030187d400300d2d9e1b537226"
     assert model_path.stat().st_size <= 25_000_000
     card = ROOT / "docs/model.md"
     assert card.is_file()
