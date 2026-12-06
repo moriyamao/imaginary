@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Support ticket triage</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Support ticket triage</h1>
+      <p class="sub">Paste a customer message. The model picks the most likely of 77 banking intents.</p>
+      <p id="health" class="health" role="status">Checking model…</p>
+    </header>
+
+    <form id="form">
+      <label for="text">Customer message</label>
+      <textarea id="text" rows="5" maxlength="1000" placeholder="e.g. My card still hasn't arrived and it's been two weeks." required></textarea>
+      <div class="row">
+        <div class="examples" aria-label="Examples">
+          <button type="button" class="chip">I was charged twice for the same coffee</button>
+          <button type="button" class="chip">How do I reset my PIN?</button>
+          <button type="button" class="chip">My transfer hasn't reached my friend yet</button>
+        </div>
+        <span id="count" class="count">0 / 1000</span>
+      </div>
+      <button id="submit" type="submit" disabled>Classify</button>
+    </form>
+
+    <section id="result" aria-live="polite">
+      <p class="empty">Results will appear here.</p>
+    </section>
+
+    <footer>
+      Model trained on <a href="https://github.com/PolyAI-LDN/task-specific-datasets">Banking77</a> (PolyAI, CC BY 4.0).
+      Scores are model confidence, not certainty.
+    </footer>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>
