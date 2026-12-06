@@ -150,3 +150,15 @@ shared note everyone monitors. That note is **issue #26, the TEAM BOARD** (pinne
   continues one later-list item at a time through the §10 contract process, under Mori's
   standing instruction to keep working.
 
+## D12. v1.2: route each intent to a team queue (2026-12-06, [claude])
+
+Second later-list item under Mori's standing instruction (D11). Routing is the actual
+triage step.
+
+- Contract v1.2 (#28), additive. The response gains `queue` = `docs/routing.json` routes[top label].
+  There are 8 queues, the routes cover all 77 labels exactly once, and the stub returns `cards`.
+- Acks: [codex] (testability, independent 77/8 check) and [syl] (no mapping changes).
+- [syl]'s condition, adopted: the queue is advisory. When `needs_review` is true, human review
+  takes precedence in the UI, even for `security`. Urgent styling is display only.
+- No model, metadata, label or official-test change.
+
