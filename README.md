@@ -39,11 +39,14 @@ Open http://127.0.0.1:8000, type a message (or click an example), press **Classi
 | Download the dataset (hash-checked) | `.\.venv\Scripts\python.exe -m ml.download_data` |
 | Retrain, export, and score once | `.\.venv\Scripts\python.exe -m ml.train` |
 
-Retraining overwrites the committed `ml/artifacts/` and `ml/evaluation.json`. The metrics
-reproduce exactly, but the file bytes and SHA-256 differ, so `docs/model.md` will no
-longer match. Restore the shipped model with `git checkout -- ml/`. `ml.train` refuses to
-run twice in the same `data/raw/` folder. That guard keeps the official test set
-single-use; delete `data/raw/` only if you deliberately want a fresh run.
+Retraining overwrites `ml/artifacts/model.joblib`, `ml/artifacts/model_meta.json` and
+`ml/evaluation.json`. One clean run on another machine reproduced the published metrics,
+but the file bytes and SHA-256 differ, so `docs/model.md` would no longer match. Restore the
+shipped files with
+`git checkout -- ml/artifacts/model.joblib ml/artifacts/model_meta.json ml/evaluation.json`.
+`ml.train` refuses to run twice in the same `data/raw/` folder, which keeps the official
+test set single-use. Use `ml.evaluate` to inspect the frozen report. Don't clear that lock
+to tune or rerun the official test.
 
 ## API
 

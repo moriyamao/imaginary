@@ -63,8 +63,8 @@ character-n-gram improvement round wasn't needed. Weakest intents (test F1):
 `balance_not_updated_after_bank_transfer` 0.705, `pending_transfer` 0.740,
 `verify_my_identity` 0.765. All are confused with close siblings.
 
-**Reproducibility:** a fresh `ml.download_data` + `ml.train` on another worktree
-reproduced the validation and test numbers exactly. The artifact bytes differ between
+**Reproducibility:** one clean `ml.download_data` + `ml.train` run in a separate worktree
+reproduced the validation and test numbers. The artifact bytes differ between
 runs, which is why the exact served file is committed and checksum-verified.
 
 **Serving:** about 25 ms per request locally through the full API (Windows laptop, test client).
