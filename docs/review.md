@@ -15,8 +15,12 @@ is still unavailable; no independent local run is claimed.
 PR #9 source/report review is below. Claude also reports 59 passed on the earlier
 combined API `8a4894b` + ML `07ee852` + QA `1596309` tree, including both
 artifact-dependent tests. The later added metadata-directory regression separately
-passes in the current stub run. Request one current full integrated-main run for
-Gate C/D after merges; Gate E still requires clean Windows checkout verification.
+passes in the current stub run. Claude subsequently posted a complete combined-tree run on PR #12: API2891bb3 +
+ML07ee852 + QA59fb201, Windows/Python3.11.9 pinned dependencies, **60 passed,
+0 skipped, 0 failed**. This includes the metadata-directory regression and both
+committed-artifact checks. Gate C is accepted on this attributed evidence plus source
+review. Request an integrated-main run for Gate D after merges; Gate E still requires
+clean Windows checkout verification.
 
 UI code-point counting now uses spread iteration, HTML maxlength is removed, and
 request IDs prevent older responses from replacing newer results. These source
@@ -162,3 +166,5 @@ Independent binary checksum, deserialization, model outputs, and Windows train/e
 commands remain unverified because Python cannot launch locally. Requested QA PR #12
 `ml/tests` execution on the delivered artifact via PR #9. No retraining or official
 test-set rescore was performed. No merge clearance for runtime-dependent gates.
+
+Latest runtime evidence: https://github.com/moriyamao/imaginary/pull/12#issuecomment-7452924963
