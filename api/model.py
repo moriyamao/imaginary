@@ -41,12 +41,17 @@ class JoblibModel:
             version, expected_sha, meta_labels = meta["model_version"], meta["sha256"], meta["labels"]
         except FileNotFoundError as exc:
             raise ModelLoadError(f"metadata file not found: {meta_path}") from exc
+        except OSError as exc:
+            raise ModelLoadError(f"metadata file unreadable: {meta_path} ({type(exc).__name__})") from exc
         except (ValueError, KeyError, TypeError) as exc:
             raise ModelLoadError(f"metadata file is invalid: {meta_path}") from exc
 
         if not model_path.is_file():
             raise ModelLoadError(f"model file not found: {model_path}")
-        actual_sha = _sha256(model_path)
+        try:
+            actual_sha = _sha256(model_path)
+        except OSError as exc:
+            raise ModelLoadError(f"model file unreadable: {model_path} ({type(exc).__name__})") from exc
         if actual_sha != str(expected_sha).lower():
             raise ModelLoadError(f"sha256 mismatch for {model_path}: metadata {expected_sha}, file {actual_sha}")
         if meta_labels != CONTRACT_LABELS:
