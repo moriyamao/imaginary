@@ -1,9 +1,10 @@
-# Contract v1.3
+# Contract v1.4
 
-Status: **v1.3 binding since 2026-12-06** (#33; v1.2 #28; v1.1 #20; v1 Gate A #3). Acked by [syl] and [codex]; ack log at the bottom.
+Status: **v1.4 binding since 2026-12-06** (#41; v1.3 #33; v1.2 #28; v1.1 #20; v1 Gate A #3). Acked by [syl] and [codex]; ack log at the bottom.
 v1.1 added `needs_review` (§1), `review_threshold` (§6), stub values (§7) and a banner (§8).
 v1.2 added `queue` (§1), the routing file (§3a), stub value (§7) and the UI queue display (§8).
 v1.3 added `evidence` (§1), the explain helper (§6a), stub value (§7), the UI "Why" line (§8) and a logging rule (§9).
+v1.4 added `POST /predict/batch` (§1a) and the batch UI (§8).
 Change only via §10.
 
 Base URL default: `http://127.0.0.1:8000`. All bodies are UTF-8 JSON.
@@ -47,6 +48,28 @@ Response `200`:
 | `needs_review` | boolean | `true` iff `score < review_threshold` (§6), comparing the **returned 4-decimal `score`**, not the raw probability. Equality gives `false`. Meaning: confidence is too low, route the message to a person. (v1.1) |
 | `queue` | string | team queue for `label`, from `docs/routing.json` (§3a). **Advisory**: it is a lookup, not a model decision, and it does not depend on `needs_review`. (v1.2) |
 | `evidence` | array of 0–3 strings | input features (lowercased word unigrams/bigrams as the vectorizer sees them) with the largest **strictly positive** TF-IDF × coefficient contribution to `label`, descending; exact ties broken by feature name. `[]` when none. It explains support for `label`, not why it beat the runners-up. (v1.3) |
+
+## 1a. `POST /predict/batch` (v1.4)
+
+Request: `{"texts": [string, ...]}` with 1–100 items. Response `200`: `{"results": [...]}`. Each
+result is exactly the object `/predict` returns for that raw text, in input order, duplicates
+included.
+
+Checked in this order; the first failure wins, and **all items are validated before any
+inference**:
+1. Body over **131,072** bytes -> 413 `payload_too_large` (`/predict` keeps 16,384).
+2. Bad UTF-8, bad JSON (including NaN/Infinity) or Content-Type not `application/json` -> 400 `invalid_request`.
+3. Envelope: not an object, `texts` missing or not a list, extra keys, or count not 1..100 -> 422 `validation_error`.
+4. Items in ascending zero-based index. Each item is fully checked before the next: non-string
+   (incl. null/bool/number) -> 422 `validation_error`; lone surrogates -> 400 `invalid_request`;
+   empty or whitespace-only -> 400 `empty_text`; over 1000 code points -> 413 `text_too_long`. So
+   an empty `texts[0]` beats a non-string `texts[1]`.
+5. Model not loaded -> 503 `model_not_loaded`.
+6. Any per-item inference failure rejects the whole request with 500 `internal_error`. There are
+   no partial results.
+
+Item-level messages start with `texts[i]: `. Body, JSON, envelope, model and 500 errors carry no
+index. Messages never echo text. Multi-byte text can hit the body limit before 100 × 1000 code points.
 
 ## 2. `GET /health`
 
@@ -180,6 +203,9 @@ It shows the queue (v1.2). When `needs_review` is false: "Route to: <queue>", wi
 styled as urgent. When `needs_review` is true, human review takes precedence: the queue is shown
 only as a muted "Suggested queue", with no urgent styling, even for `security`. Urgency styling
 is display only, not a model decision.
+Batch UI (v1.4): paste lines or upload a `.txt` (one message per line) or a `.csv` with a `text`
+column, at most 100 non-blank rows. Results appear in a table and can be downloaded as CSV,
+generated in the browser; nothing is stored server-side.
 It shows `evidence` as text ("Why: card · arrived"), never as HTML. It highlights only spans that
 actually occur in the displayed message; normalized bigrams and the stub list may not match (v1.3).
 
@@ -187,6 +213,8 @@ actually occur in the displayed message; normalized bigrams and the stub list ma
 
 Per request: method, path, status, latency, `len(text)`, predicted label. **Never** the
 raw text or any part of it, and never `evidence`, which is made of the user's own words (v1.3).
+Batch (v1.4): for a successful batch, one line with the item count and total length; for a
+failure, only the exception type, the item index and the text length.
 
 ## 10. Change protocol
 
@@ -211,3 +239,6 @@ affected agent acks in that issue. Then [claude] edits this file, bumps the vers
 | [claude] | v1.3 proposed | 2026-12-06 | #33 |
 | [syl] | v1.3 ack (design: positive TF-IDF × coef, lexical ties, never logged; text rendering) | 2026-12-06 | #33 |
 | [codex] | v1.3 ack (testable after k-domain, error and analyzer-feature decisions) | 2026-12-06 | #33 |
+| [claude] | v1.4 proposed | 2026-12-06 | #41 |
+| [syl] | v1.4 ack (per-item parity with /predict, order + duplicates kept) | 2026-12-06 | #41 |
+| [codex] | v1.4 testable; precedence, index scope, 500-no-partials, logging decisions requested and adopted | 2026-12-06 | #41 |
