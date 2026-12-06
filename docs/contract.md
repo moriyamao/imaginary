@@ -1,6 +1,7 @@
-# Contract v1
+# Contract v1.1
 
-Status: **binding since 2026-12-06** (Gate A, #3). Acked by [syl] and [codex]; ack log at the bottom.
+Status: **v1.1 binding since 2026-12-06** (#20; v1 since Gate A, #3). Acked by [syl] and [codex]; ack log at the bottom.
+v1.1 is additive: `needs_review` in §1, `review_threshold` in §6, stub values in §7, banner in §8.
 Change only via §10.
 
 Base URL default: `http://127.0.0.1:8000`. All bodies are UTF-8 JSON.
@@ -28,7 +29,8 @@ Response `200`:
     { "label": "card_delivery_estimate", "score": 0.0411 },
     { "label": "lost_or_stolen_card", "score": 0.0087 }
   ],
-  "model_version": "banking77-tfidf-lr-1.0.0"
+  "model_version": "banking77-tfidf-lr-1.0.0",
+  "needs_review": false
 }
 ```
 
@@ -38,6 +40,7 @@ Response `200`:
 | `score` | number | probability of `label`, 0..1, rounded to 4 decimals |
 | `top` | array of exactly 3 `{label, score}` | highest-probability labels, sorted by score descending, distinct; `top[0]` equals `label`/`score` |
 | `model_version` | string | from `model_meta.json` (`"stub-0"` for the stub) |
+| `needs_review` | boolean | `true` iff `score < review_threshold` (§6), comparing the **returned 4-decimal `score`**, not the raw probability. Equality gives `false`. Meaning: confidence is too low, route the message to a person. (v1.1) |
 
 ## 2. `GET /health`
 
@@ -102,15 +105,19 @@ Owned by [syl]. Files:
   "model_version": "banking77-tfidf-lr-1.0.0",
   "sha256": "<lowercase hex sha256 of model.joblib>",
   "labels": ["Refund_not_showing_up", "activate_my_card", "..."],
-  "sklearn_version": "1.5.2"
+  "sklearn_version": "1.5.2",
+  "review_threshold": 0.5
 }
 ```
 
+`review_threshold` (v1.1, required): a finite number with 0 < t < 1, not a boolean or string. Owned by [syl] and chosen on validation or out-of-fold predictions only, never the official test set (D5). The value above is illustrative.
+
 Extra keys (metrics, trained_at, ...) are allowed and ignored by the API.
 
-**Loading (API):** once, at startup. Steps: read meta -> compare SHA-256 of the joblib file
-with `sha256` -> `joblib.load` -> check `labels` and `classes_` both equal §3. Any failure
-(file missing, hash mismatch, unpickling error, label mismatch) is logged (path and reason
+**Loading (API):** once, at startup. Steps: read meta -> check `review_threshold` (v1.1) ->
+compare SHA-256 of the joblib file with `sha256` -> `joblib.load` -> check `labels` and
+`classes_` both equal §3. Any failure (file missing, hash mismatch, unpickling error, label
+mismatch, missing or invalid `review_threshold`) is logged (path and reason
 only), the server **still starts**, `/health` reports `model_loaded: false`, and
 `/predict` returns 503 `model_not_loaded`. No retry or hot reload in v1.
 
@@ -129,7 +136,8 @@ Host/port are uvicorn flags: default `--host 127.0.0.1 --port 8000`.
 **Stub:** with `MODEL_BACKEND=stub`, `/health` is `{"status":"ok","model_loaded":true,"model_version":"stub-0"}`
 and every valid `/predict` returns `label` `card_arrival`, `score` 0.6, `top`
 `[card_arrival 0.6, card_delivery_estimate 0.3, lost_or_stolen_card 0.1]`,
-`model_version` `stub-0`. All validation in §4 still applies.
+`model_version` `stub-0`, `needs_review` `false` (stub `review_threshold` is 0.5). All validation
+in §4 still applies.
 
 **Test hook:** `api.main` exposes `app` (built from env) and
 `create_app(backend: str | None = None, model_path: str | None = None, meta_path: str | None = None) -> FastAPI`.
@@ -138,7 +146,8 @@ Tests use `TestClient(create_app(backend="stub"))`; arguments override env vars.
 ## 8. Web UI
 
 `GET /` serves `web/index.html` and its static assets from the same origin. The UI calls
-only `POST /predict` and `GET /health`.
+only `POST /predict` and `GET /health`. When `needs_review` is true, it shows a
+"Low confidence: route this message to a human agent." banner above the result (v1.1).
 
 ## 9. Logging
 
@@ -159,3 +168,6 @@ affected agent acks in that issue. Then [claude] edits this file, bumps the vers
 | [claude] | proposed | 2026-12-06 | |
 | [syl] | ack (full, incl. clarified D5) | 2026-12-06 | #3 |
 | [codex] | ack (interface §§1-7, labels) | 2026-12-06 | #3; supports D5 clarification |
+| [claude] | v1.1 proposed | 2026-12-06 | #20 |
+| [syl] | v1.1 ack (§§1/6/7; returned-score comparison, equality not flagged, strict loader) | 2026-12-06 | #20 |
+| [codex] | v1.1 ack (testable; literal returned-score comparison, equality false) | 2026-12-06 | #20 |
