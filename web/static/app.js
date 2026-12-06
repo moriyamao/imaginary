@@ -26,9 +26,14 @@ function show(...nodes) {
   resultEl.replaceChildren(...nodes);
 }
 
+// Count Unicode code points, as the API does (String.length counts UTF-16 units).
+const charCount = (s) => [...s].length;
+let latestRequest = 0;
+
 function updateControls() {
-  const n = textEl.value.length;
+  const n = charCount(textEl.value);
   countEl.textContent = `${n} / ${MAX_CHARS}`;
+  countEl.classList.toggle("over", n > MAX_CHARS);
   submitEl.disabled = textEl.value.trim() === "" || n > MAX_CHARS;
 }
 
@@ -56,6 +61,7 @@ function renderResult(data) {
 }
 
 async function classify(text) {
+  const requestId = ++latestRequest;
   submitEl.disabled = true;
   show(el("p", { className: "loading" }, "Classifying…"));
   try {
@@ -65,6 +71,7 @@ async function classify(text) {
       body: JSON.stringify({ text }),
     });
     const data = await res.json().catch(() => null);
+    if (requestId !== latestRequest) return; // a newer request replaced this one
     if (!res.ok) {
       const message = data?.error?.message ?? `Request failed (HTTP ${res.status}).`;
       show(el("p", { className: "error", role: "alert" }, message));
@@ -72,7 +79,9 @@ async function classify(text) {
     }
     renderResult(data);
   } catch {
-    show(el("p", { className: "error", role: "alert" }, "Could not reach the server. Is it running?"));
+    if (requestId === latestRequest) {
+      show(el("p", { className: "error", role: "alert" }, "Could not reach the server. Is it running?"));
+    }
   } finally {
     updateControls();
   }
