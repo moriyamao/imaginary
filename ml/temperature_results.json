@@ -1,0 +1,122 @@
+{
+  "n": 10003,
+  "seed": 42,
+  "groups": 9999,
+  "versions": {
+    "python": "3.11.18",
+    "sklearn": "1.5.2",
+    "numpy": "2.4.6",
+    "scipy": "1.17.1",
+    "joblib": "1.4.2"
+  },
+  "folds": [
+    {
+      "fold": 1,
+      "fit": 8002,
+      "outer": 2001,
+      "temperature": 0.5451699696523034,
+      "raw_cutoff_units": 4302,
+      "cal_cutoff_units": 7333,
+      "raw_accepted": 1590,
+      "cal_accepted": 1665
+    },
+    {
+      "fold": 2,
+      "fit": 8001,
+      "outer": 2002,
+      "temperature": 0.5608691932196292,
+      "raw_cutoff_units": 4382,
+      "cal_cutoff_units": 7483,
+      "raw_accepted": 1568,
+      "cal_accepted": 1629
+    },
+    {
+      "fold": 3,
+      "fit": 8004,
+      "outer": 1999,
+      "temperature": 0.550037168131428,
+      "raw_cutoff_units": 4161,
+      "cal_cutoff_units": 7275,
+      "raw_accepted": 1598,
+      "cal_accepted": 1656
+    },
+    {
+      "fold": 4,
+      "fit": 8003,
+      "outer": 2000,
+      "temperature": 0.5445157598798195,
+      "raw_cutoff_units": 4076,
+      "cal_cutoff_units": 7209,
+      "raw_accepted": 1616,
+      "cal_accepted": 1670
+    },
+    {
+      "fold": 5,
+      "fit": 8002,
+      "outer": 2001,
+      "temperature": 0.5460941112182813,
+      "raw_cutoff_units": 4030,
+      "cal_cutoff_units": 7242,
+      "raw_accepted": 1590,
+      "cal_accepted": 1645
+    }
+  ],
+  "raw": {
+    "nll": 0.6527154939746315,
+    "ece": 0.1936026292112366,
+    "policy": {
+      "accepted": 7962,
+      "accepted_correct": 7550,
+      "accepted_accuracy": 0.9482542074855564,
+      "coverage": 0.795961211636509,
+      "errors": 1233,
+      "errors_caught": 821,
+      "error_capture": 0.6658556366585564
+    },
+    "shipped_cutoff_policy": {
+      "accepted": 7843,
+      "accepted_correct": 7461,
+      "accepted_accuracy": 0.9512941476475838,
+      "coverage": 0.7840647805658303,
+      "errors": 1233,
+      "errors_caught": 851,
+      "error_capture": 0.6901865369018654
+    }
+  },
+  "calibrated": {
+    "nll": 0.443385624749059,
+    "ece": 0.012433899830050927,
+    "policy": {
+      "accepted": 8265,
+      "accepted_correct": 7875,
+      "accepted_accuracy": 0.9528130671506352,
+      "coverage": 0.8262521243626912,
+      "errors": 1233,
+      "errors_caught": 843,
+      "error_capture": 0.683698296836983
+    }
+  },
+  "top_order_changed_rows": 0,
+  "oos": {
+    "n": 1000,
+    "temperature": 0.559660726513403,
+    "raw_cutoff_units": 4302,
+    "cal_cutoff_units": 6976,
+    "shipped_raw_flags": 941,
+    "rederived_raw_flags": 939,
+    "calibrated_flags": 878,
+    "clinc_commit": "828f8093932c8fe6ca7936c3d2e52903b1c523de",
+    "clinc_sha256": "36923c3705a59e08fe9c3883d8bc2dd966ef93e22cb78ac41171782a698d56e0",
+    "model_sha256": "69a1f6672baa26ebc7ecae3d4153e2ce9e8800030187d400300d2d9e1b537226"
+  },
+  "gates": {
+    "qualifying_cutoffs": true,
+    "nll_strictly_lower": true,
+    "ece_drop_at_least_0_05": true,
+    "accepted_accuracy_and_nonempty_folds": true,
+    "coverage_loss_at_most_2_pp": true,
+    "identical_top_order": true,
+    "oos_flag_rate_at_least_91_1_pct": false
+  },
+  "all_gates_pass": false
+}
