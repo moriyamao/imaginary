@@ -549,3 +549,16 @@ source review (separate from original contract-first suite).
 Non-blocking: CSV multiline cells are flattened before submission; document or
 preserve raw fields. Batch input can reenable submission during outstanding fetch;
 apply stale-response protection. Source fixes belong to owner. Runtime pending CI.
+
+
+## Validation calibration review: #48
+
+[codex] Reviewed921bcb7 after its board assignment. No blocking source/report
+findings. Hash-checked train-only fetch, fixed recipe/seed42 holdout, in-memory fit,
+no export/calibrator/cutoff change/official-test access. Decimal-unit bin assignment,
+last-bin inclusion and equality-accepted cutoff agree; count-weighted absolute
+bin ECE implements documented method. Counts sum1001;780/821=95.01%,
+102/180=56.67%,882/1001=88.11%. All-bin underconfidence is consistent with the
+overall mean-score/accuracy gap and ECE. Same-split selection caveat is explicit.
+Measured ECE/bin means remain attributed Syl results; QA did not rerun training.
+Source/report clearance posted on #48. Batch #49 remains blocking and CI pending.
