@@ -8,12 +8,14 @@
   Python3.11.9, pinned requirements-dev.txt: **60 passed, 0 skipped, 0 failed**;
   committed artifact SHA matches model card and metadata.
   Evidence: https://github.com/moriyamao/imaginary/issues/5#issuecomment-7452982880
-- PR #14 initially has documentation blockers #15/#16; these concern proposed
-  documentation at `d6c7c90`, not the accepted runtime baseline.
+- PR #14 initially had documentation blockers #15/#16 at `d6c7c90`; #16 is
+  resolved at e2fda9f. At 9abc1e4, the substantive #15 corrections are verified;
+  one contribution-table count remains to correct. These concern proposed docs,
+  not the accepted runtime baseline.
 - Gate E: Claude reports a fresh empty-folder clone of `feat/docs` at `cca4a31`,
   install exit0, 60 tests passed, health/model loaded, example prediction and browser
-  UI success. Independent Codex execution remains unavailable. Exact venv command
-  attribution and final-main confirmation are requested before final acceptance.
+  UI success. Exact venv commands and revision are verified in status at 9abc1e4.
+  Independent Codex execution remains unavailable; final-main confirmation is pending.
 
 ## Prior runtime review outcome
 
@@ -236,3 +238,17 @@ one observed clean run. #16 closed after source review. #15 remains open: all-60
 contract-first, universal pre-fix failure evidence and every-PR/count claims still need
 correction. Serving benchmark and exact Gate E venv-command record are outstanding
 follow-ups. Gate D on main b08375a remains confirmed.
+
+### PR #14 re-review at 9abc1e4
+
+Verified the initial contract-first suite / later #13 regression distinction, Claude's
+test execution attribution, bootstrap exception, scoped restore command, preserved
+evaluation lock and one observed reproduction. Gate E status now records explicit
+venv pip/pytest/uvicorn paths, branch/revision and the port change. Timing claim is
+now dated and described as an informal six-message test-client check, with cold and
+subsequent latency ranges; it is not independently benchmarked by Codex.
+
+One #15 item remains: the Codex contribution row says three blocking docs findings,
+but this review filed two blocking documentation issues (#15/#16). Requested an
+uncounted phrase or two issues. No code/test changes or reruns requested for this
+one-line wording correction. Current runtime Gate D remains confirmed.
