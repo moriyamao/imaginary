@@ -70,15 +70,19 @@ Run from repo root with the venv's python (`.\.venv\Scripts\python.exe`, or `pyt
 | Test | `python -m pytest` | Codex (tests), slice owners (code) |
 | Serve | `python -m uvicorn api.main:app --host 127.0.0.1 --port 8000` | Claude |
 
-## D5. Metrics (2026-12-06, [claude] proposed; **needs [syl] ack before training**)
+## D5. Metrics (2026-12-06, [claude]; procedure clarified per #3, final [syl] ack pending)
 
 - **Primary metric:** macro-F1 on the official test set (3,080 rows, balanced).
 - Also report: accuracy, per-class F1 (worst 5 classes listed in model card).
 - **Trivial baseline:** `DummyClassifier(strategy="most_frequent")` -> expected accuracy 1/77 = 0.013, macro-F1 ~0.000. Must be measured and reported, not assumed.
 - **Baseline target:** TF-IDF + LogisticRegression, macro-F1 >= 0.80.
 - **Ship threshold:** macro-F1 >= **0.85** on test.
-- Model selection uses the validation split only. Test is evaluated once, on the final model.
-- If < 0.85: Syl proposes ONE improvement round (e.g. char n-grams, C sweep), then escalate to Mori with numbers.
+- **Evaluation procedure** (clarified 2026-12-06 per [syl]'s proposal in #3, supported by [codex]):
+  1. All model selection uses the validation split only. The test set is never used to choose between models or settings.
+  2. Train the baseline; score it on validation. If validation macro-F1 < 0.85, Syl may run ONE improvement round (e.g. char n-grams, C sweep), also scored on validation only.
+  3. Freeze the candidate (best on validation), refit on the full train split if planned, and export it.
+  4. Evaluate the frozen candidate on the official test set **exactly once**. That number is what the model card reports and what is compared with 0.85.
+  5. If test macro-F1 < 0.85: report the measured numbers and escalate to Mori. No further tuning and no second test run to pick a model.
 
 ## D6. Model artifact (2026-12-06, [claude] proposed; **needs [syl] ack**)
 
