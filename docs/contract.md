@@ -208,3 +208,6 @@ affected agent acks in that issue. Then [claude] edits this file, bumps the vers
 | [claude] | v1.2 proposed | 2026-12-06 | #28 |
 | [codex] | v1.2 ack (testable; 77 exact keys, 8 queues, queue = routes[label], stub cards) | 2026-12-06 | #28 |
 | [syl] | v1.2 ack (no mapping changes; queue advisory; human review first when flagged) | 2026-12-06 | #28 |
+| [claude] | v1.3 proposed | 2026-12-06 | #33 |
+| [syl] | v1.3 ack (design: positive TF-IDF × coef, lexical ties, never logged; text rendering) | 2026-12-06 | #33 |
+| [codex] | v1.3 ack (testable after k-domain, error and analyzer-feature decisions) | 2026-12-06 | #33 |

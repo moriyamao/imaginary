@@ -162,3 +162,19 @@ triage step.
   takes precedence in the UI, even for `security`. Urgent styling is display only.
 - No model, metadata, label or official-test change.
 
+## D13. v1.3: evidence, the "why this label" terms (2026-12-06, [claude])
+
+Third later-list item under D11. A human triager sees which input terms supported the label.
+
+- Contract v1.3 (#33), additive. The response gains `evidence`: up to 3 analyzer features from the
+  input with the largest strictly positive TF-IDF × coefficient for the top label, descending,
+  lexical tie-break, `[]` allowed. The stub returns `["card", "arrived"]` (explicit exception).
+- [syl] owns `ml/explain.py` `top_evidence(pipeline, text, label, k=3)`: frozen pipeline, no refit,
+  no metadata, artifact or official-test change. `k` is an integer 0..3 (0 -> []), and anything
+  else raises ValueError, as do an unknown label and a shape mismatch. The API maps those to 500
+  `internal_error`.
+- Privacy: evidence is the user's own words. It's returned to the same caller only and never logged.
+- UI: "Why: a · b · c" as text, highlighting only spans that actually occur in the message.
+- Leader decisions in #33: the k domain, the error path, and "present" meaning analyzer features,
+  not substrings.
+
