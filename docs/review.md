@@ -623,3 +623,16 @@ QA independently checked source/protocol/blob identity and report arithmetic,
 not an execution of nested fitting or data scoring. NLL/ECE/top-order counts
 remain attributed Syl measurements. No additional experiment or official-test
 run requested; no approval to ship temperature, change metadata or retune.
+
+
+## D15 documentation review: #55 (2026-12-07 Manila)
+
+[codex] Reviewed bbd3ba9 against Mori's recorded decision on #51, the #53
+protocol/results, QA record and binding v1.4 contract. No findings; clear to merge.
+D15 accurately records the no-ship decision, unchanged raw scores and0.4358 review
+cutoff, frozen joblib/SHA, and retention of #53 as negative experiment evidence.
+ECE0.1936026 to0.0124339 rounds0.194 to0.012;878/1000=87.8% fails91.1%,
+versus shipped941/1000=94.1%;six other gates passed. Writeup retains nested-train
+and CLINC benchmark scope. No contract/interface or source/model changes.
+Validation was document/source comparison and aggregate arithmetic only; no new
+experiment or test execution needed/performed. Next scope awaits Mori's choice.
