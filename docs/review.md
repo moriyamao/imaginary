@@ -519,3 +519,32 @@ zero-based item validation (type/surrogate/empty/length), all before inference;
 non-item errors have no artificial index; item inference faults return safe500 with
 no partial response; /predict keeps its existing byte cap. Clarifications proposed
 on #41, not assumed binding. Binding contract text must precede tests.
+
+
+## v1.4 contract-first tests and source reviews
+
+[codex] #44 binding text932115c matches resolved #41 decisions; full testability ack
+and text clearance posted. Batch tests490812f committed and QA #47 opened BEFORE
+reading #45. Existing tests unchanged. Coverage: exact ordered real/stub parity,
+duplicates,1/100/101 bounds, envelope and indexed item errors, first-item precedence,
+surrogates/UTF8/JSON/media, independent body limits, raw code-point limits,
+all validation before any inference,503,500/no partials,privacy and determinism.
+No local test execution claimed; combined Windows CI required.
+
+#43 ee7bbbb source/card: bounded pinned in-memory download, oos_test-only inference,
+frozen model/meta/version/class checks, API-matching rounding/tie behavior, aggregate
+output only. No training, threshold change or Banking77 test use. No blocking source
+findings.941/1000=94.1%,59/1000=5.9%; CLINC-versus-Banking77 scope caveat and
+nonproduction/noncalibration limitations are appropriate. Numerical results and data
+digest remain attributed Syl measurements, not independently reproduced QA scoring.
+Pinned license/source citation checked separately; no official-test rescore requested.
+
+#45 4e3160d reviewed after490812f. API precedence/shared per-item output/no partials
+agree. Blocking #49: api/main.py run_model failure log lacks item index required by
+binding section9. Reproduce with second valid item throwing after first succeeds;
+safe log identifies only exception type/length. Owner should enumerate and log index,
+preserving unindexed500 response/no private data. Regressionaa8b305 added AFTER
+source review (separate from original contract-first suite).
+Non-blocking: CSV multiline cells are flattened before submission; document or
+preserve raw fields. Batch input can reenable submission during outstanding fetch;
+apply stale-response protection. Source fixes belong to owner. Runtime pending CI.
