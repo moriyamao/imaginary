@@ -81,5 +81,6 @@
     "wrong_exchange_rate_for_cash_withdrawal"
   ],
   "sklearn_version": "1.5.2",
+  "review_threshold": 0.4358,
   "trained_at": "2026-12-06T06:10:20+00:00"
 }
