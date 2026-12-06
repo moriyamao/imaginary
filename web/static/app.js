@@ -39,6 +39,10 @@ function updateControls() {
 
 function renderResult(data) {
   const card = el("div", { className: "card" });
+  if (data.needs_review) {
+    card.append(el("p", { className: "review", role: "status" },
+      "Low confidence: route this message to a human agent."));
+  }
   card.append(
     el("p", { className: "kicker" }, "Most likely intent"),
     el("p", { className: "top-label", title: data.label }, pretty(data.label)),
