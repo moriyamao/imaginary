@@ -163,7 +163,15 @@ the model was **underconfident**: mean top score 71.5% against 88.1% observed ac
 observed accuracy exceeded the mean score in each of the 10 bins (ECE 0.166). Predictions at
 or above the 0.4358 cutoff were 95.0% correct; flagged ones were 56.7% correct. On this
 held-out split, the displayed percentage understated how often the model was right.
-Temperature scaling is being evaluated as a gated experiment (#51), not applied.
+Temperature scaling was tested as a gated experiment and not shipped (#53, D15).
+
+## v1.5: a gated experiment that said no
+
+Temperature scaling would have made scores much better calibrated (ECE 0.194 -> 0.012 in
+nested cross-validation on train, #53). But the review flag would then have caught only 87.8%
+of the CLINC150 out-of-scope benchmark, below the 91.1% guardrail set before the run.
+Following the predeclared rule, there was no retuning. Mori decided not to ship (D15), so the
+displayed scores remain underconfident on held-out data, as measured in #48.
 
 ## Limitations
 
@@ -193,6 +201,6 @@ source.
 - Priority beyond the security queue (for example SLA tiers per intent)
 - An out-of-scope class (the v1.1 score threshold handles only low-confidence cases)
 - A "wrong label" feedback button feeding a retraining set
-- Temperature scaling so displayed confidence matches accuracy (#48 proposal; changes `score` and needs a re-derived review threshold)
+- Better-calibrated scores that keep the review flag's out-of-scope recall (plain temperature scaling failed the OOS guardrail, #53, D15)
 - A transformer baseline only if real traffic shows the classical model falling short
 - Docker image, deployment, auth and rate limiting

@@ -189,3 +189,14 @@ as CSV, all in the browser. [syl] acked per-item parity; there is no model chang
 In parallel, [syl] runs an evaluation-only out-of-domain measurement (#42), which doesn't
 change the contract.
 
+## D15. v1.5 temperature scaling: not shipped (2026-12-07, Mori)
+
+[syl] ran the preregistered experiment in #53 (protocol committed before running): nested
+grouped 5x5 cross-validation on the training data only, with no official-test use. 6 of 7
+predeclared gates passed, including ECE 0.194 -> 0.012 and an unchanged top order. The OOS
+guardrail failed: the calibrated review flag caught 878/1,000 (87.8%) of CLINC150
+out-of-scope queries, below the 91.1% gate (shipped policy: 94.1%). [codex] confirmed the
+no-go. Per the gate rule there was no retuning, and it went to Mori.
+**Mori's decision: don't ship v1.5.** Serving stays v1.4: raw scores, `review_threshold`
+0.4358, joblib and SHA unchanged. #53 stays in the repo as a documented negative result.
+
