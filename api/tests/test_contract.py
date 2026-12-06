@@ -12,7 +12,8 @@ import joblib
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient
-from sklearn.base import BaseEstimator
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -27,25 +28,44 @@ STUB = {
     "model_version": "stub-0",
     "needs_review": False,
     "queue": "cards",
+    "evidence": ["card", "arrived"],
 }
 
 
-class ContractClassifier(BaseEstimator):
+class ContractClassifier(LogisticRegression):
     """Controlled test double behind the documented sklearn pipeline format."""
     seen = []
 
     def __init__(self, labels=None, fail=False):
+        super().__init__()
         self.labels = labels
         self.fail = fail
         self.classes_ = np.array(LABELS if labels is None else labels)
+        self.coef_ = np.zeros((len(self.classes_), 4))
+        self.intercept_ = np.zeros(len(self.classes_))
+        self.n_features_in_ = 4
 
     def predict_proba(self, texts):
-        type(self).seen.extend(texts)
         if self.fail:
-            raise RuntimeError("inference failure: " + texts[0])
+            raise RuntimeError("inference failure: " + ContractClassifier.seen[-1])
         scores = np.zeros((len(texts), len(self.classes_)))
         scores[:, :3] = [0.612345, 0.287655, 0.1]
         return scores
+
+
+class RecordingVectorizer(TfidfVectorizer):
+    """Record raw input at the preprocessing boundary, before normalization."""
+    def transform(self, raw_documents):
+        ContractClassifier.seen.extend(raw_documents)
+        return super().transform(raw_documents)
+
+
+def controlled_pipeline(classifier):
+    # v1.3 explanations require a real fitted analyzer and coefficient matrix.
+    vectorizer = RecordingVectorizer(vocabulary=["alpha", "beta", "gamma", "delta"],
+                                     use_idf=False, norm=None)
+    vectorizer.fit(["alpha beta gamma delta"])
+    return Pipeline([("tfidf", vectorizer), ("lr", classifier)])
 
 
 def factory(**kwargs):
@@ -76,12 +96,16 @@ def assert_error(response, status, code, private_text=None):
 def assert_prediction(response, version):
     assert response.status_code == 200, response.text
     body = response.json()
-    assert set(body) == {"label", "score", "top", "model_version", "needs_review", "queue"}
+    assert set(body) == {"label", "score", "top", "model_version", "needs_review", "queue", "evidence"}
     assert body["model_version"] == version
     assert type(body["needs_review"]) is bool
     assert body["label"] in LABELS
     assert type(body["queue"]) is str
     assert body["queue"] == routing_contract()["routes"][body["label"]]
+    assert type(body["evidence"]) is list
+    assert 0 <= len(body["evidence"]) <= 3
+    assert all(type(term) is str and term for term in body["evidence"])
+    assert len(set(body["evidence"])) == len(body["evidence"])
     assert len(body["top"]) == 3
     for item in body["top"]:
         assert set(item) == {"label", "score"}
@@ -99,7 +123,7 @@ def assert_prediction(response, version):
 def artifact(tmp_path, *, labels=None, fail=False):
     model = tmp_path / "model.joblib"
     meta = tmp_path / "model_meta.json"
-    joblib.dump(Pipeline([("classifier", ContractClassifier(labels, fail))]), model)
+    joblib.dump(controlled_pipeline(ContractClassifier(labels, fail)), model)
     metadata = {
         "model_version": "qa-controlled-1",
         "sha256": hashlib.sha256(model.read_bytes()).hexdigest(),
@@ -422,7 +446,7 @@ class RoutingClassifier(ContractClassifier):
 @pytest.mark.parametrize("threshold,review", [(0.5, False), (0.7, True)])
 def test_v12_queue_for_every_top_label_independent_of_review(tmp_path, label, threshold, review):
     model, meta = artifact(tmp_path)
-    joblib.dump(Pipeline([("classifier", RoutingClassifier(label))]), model)
+    joblib.dump(controlled_pipeline(RoutingClassifier(label)), model)
     metadata = json.loads(meta.read_text(encoding="utf-8"))
     metadata["sha256"] = hashlib.sha256(model.read_bytes()).hexdigest()
     metadata["review_threshold"] = threshold
