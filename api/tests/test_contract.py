@@ -6,6 +6,7 @@ Run from repository root: python -m pytest
 """
 import hashlib
 import json
+import logging
 from pathlib import Path
 
 import joblib
@@ -481,6 +482,8 @@ def explanation_artifact(tmp_path, *, threshold=0.1, bad_shape=False):
     classifier.intercept_[LABELS.index("card_arrival")] = 8
     classifier.n_features_in_ = 4
     if bad_shape:
+        # Keep predict_proba valid so the shape error is isolated to explanation.
+        classifier = ContractClassifier()
         classifier.coef_ = np.zeros((77, 3))
     joblib.dump(Pipeline([("tfidf", vectorizer), ("lr", classifier)]), model)
     metadata = json.loads(meta.read_text(encoding="utf-8"))
@@ -494,6 +497,7 @@ def explanation_artifact(tmp_path, *, threshold=0.1, bad_shape=False):
 def test_v13_api_returns_top_label_evidence_independent_of_review(tmp_path, caplog,
                                                                  threshold, review):
     model, meta = explanation_artifact(tmp_path, threshold=threshold)
+    caplog.set_level(logging.INFO)
     raw = "ALPHA, BETA; GAMMA DELTA"
     with real_client(model, meta) as loaded:
         first = assert_prediction(loaded.post("/predict", json={"text": raw}),
@@ -517,6 +521,7 @@ def test_v13_api_oov_has_empty_evidence(tmp_path):
 
 def test_v13_coefficient_mismatch_safe_internal_error(tmp_path, caplog):
     model, meta = explanation_artifact(tmp_path, bad_shape=True)
+    caplog.set_level(logging.INFO)
     sentinel = "QA_PRIVATE_EXPLANATION_731e"
     with real_client(model, meta) as loaded:
         assert loaded.get("/health").json()["model_loaded"] is True
