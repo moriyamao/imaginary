@@ -65,6 +65,40 @@ and bigrams can overlap, and normalized bigrams need not be literal substrings
 of the input. Evidence is returned to the same caller only and never logged.
 Neither the fitted artifact nor the official test results change.
 
+## External out-of-scope check (evaluation only)
+
+On December 6, 2026, we ran the shipped Banking77 model on the 1,000
+`oos_test` rows in [CLINC150](https://github.com/clinc/oos-eval/blob/828f8093932c8fe6ca7936c3d2e52903b1c523de/data/data_full.json).
+Source: Larson et al. (2019), [An Evaluation Dataset for Intent Classification and Out-of-Scope Prediction](https://aclanthology.org/D19-1131/).
+The source license is [CC BY 3.0 Unported](https://github.com/clinc/oos-eval/blob/828f8093932c8fe6ca7936c3d2e52903b1c523de/LICENSE).
+Commit: `828f8093932c8fe6ca7936c3d2e52903b1c523de`.
+`data/data_full.json` SHA-256: `36923c3705a59e08fe9c3883d8bc2dd966ef93e22cb78ac41171782a698d56e0`.
+
+The model and cutoff were fixed in advance. As in the API, round the top
+score to four decimals, then flag if the rounded score is strictly below
+`0.4358`. The review flag caught **941/1,000 (94.1%)**. The remaining
+**59/1,000 (5.9%)** received a banking label without a review flag, with a
+maximum score of **0.9888**. No score equaled the cutoff.
+
+| Score summary | Min | P25 | Median | P75 | P90 | P95 | Max |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Returned top score | 0.0243 | 0.0638 | 0.09545 | 0.16605 | 0.31631 | 0.463325 | 0.9888 |
+
+Mean: 0.147738. The most frequent assigned labels across all 1,000 examples
+were `country_support` (84), `wrong_amount_of_cash_received` (48),
+`verify_source_of_funds` (44), `request_refund` (37), and
+`lost_or_stolen_phone` (35).
+
+CLINC defines these texts as out of scope for its own intent inventory,
+not as manually verified misses for Banking77. This is an external stress
+check, not a production estimate, a calibration result, or a measure of
+in-domain false flags. It shows low confidence catches many out-of-scope
+examples here, but cannot reliably rule them out.
+
+Run `python -m ml.oos_eval` with the pinned requirements. It downloads and
+hash-checks the source in memory, prints only aggregates, and does not
+refit, change the cutoff, write artifacts, or access the Banking77 test set.
+
 ## Intended use and limitations
 
 Use as an English-language support-triage demo that suggests one of the 77 fixed intents. It does not make account decisions or execute banking actions. Keep people in the loop for ambiguous or high-impact requests. Closely related intents can be confused, especially requests to verify identity versus questions about why verification is needed. The model has no “unknown” or multiple-intent output, and an unfamiliar, empty, or unrelated input can still receive a label. The API rejects empty and overlength inputs; probabilities were not separately calibrated for real-world traffic.
