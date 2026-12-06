@@ -10,7 +10,7 @@ ML artifact checks followed at `1596309`. Tests use only the documented
 Reviewed PR #8 at `e40dc0f5ff9350356ad50baa717634bc07e41233`.
 No application source was changed. Runtime, dependency lists, README, and web
 sources were inspected; no hardcoded secrets found in the reviewed files.
-ML training, data leakage, and metric claims cannot yet be reviewed without Syl's PR.
+ML training, leakage disclosures and metric claims were subsequently reviewed on PR #9 (below); binary execution remains unverified.
 
 ## Blocking findings: PR #8
 
@@ -109,3 +109,34 @@ distribution and all 77 documented classes, without training or official test da
 D5 now confines model selection and the one improvement round to validation, freezes
 before the sole final official-test evaluation, and escalates a miss without retuning.
 No API/artifact interface or label changes. Review posted on PR #7.
+
+## ML review: PR #9
+
+[codex] Reviewed `ml/baseline` at `07ee8523a92ecf2739f4223173e2fa34885bb9ed`:
+download_data.py, train.py, evaluate.py, model_meta.json, evaluation.json and model card.
+No blocking source findings.
+
+The downloader matches D2's pinned revision and three hashes. Training uses seed42,
+a stratified 10% validation split, preprocessing within the exported pipeline, and
+validation-only candidate selection. The selected candidate is exported before the
+official test data is inspected; an exclusive reservation prevents accidental parallel
+official-test runs in the same raw-data directory. No raw examples or secrets were found
+in the reviewed text changes. The optional character-feature candidate is consistent
+with the agreed validation-only improvement round.
+
+Independently recomputed metrics from the **committed confusion matrix**, without
+executing the model or reading the dataset: 2743 / 3080 correct; accuracy
+0.8905844155844156; macro-F1 0.8908339729547348. Every reported per-class precision,
+recall, F1 and support matches this matrix. All row totals are 40. Model-card rounding,
+worst five classes, validation report values, class-count totals (9002/1001/3080),
+metadata label order, and SHA references agree. The stated 5,994,346 bytes fit D6's budget.
+
+Non-blocking limitation: seven normalized fit/test overlaps and no fit/validation
+overlap are disclosed in the report/card. Keep the agreed official split and avoid
+post-hoc rescoring or tuning on the published test result. This review checks source
+flow and internal report consistency, not historical proof of the number of executions.
+
+Independent binary checksum, deserialization, model outputs, and Windows train/evaluate
+commands remain unverified because Python cannot launch locally. Requested QA PR #12
+`ml/tests` execution on the delivered artifact via PR #9. No retraining or official
+test-set rescore was performed. No merge clearance for runtime-dependent gates.
