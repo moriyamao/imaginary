@@ -49,6 +49,22 @@ These results describe the held-out split used to choose the cutoff, not a separ
 
 The cutoff belongs to this artifact. The original training command does not select a review threshold, so its new metadata is not ready for the strict v1.1 loader. Use the checked-in artifact pair for serving; do not copy this threshold to a differently trained model without validation.
 
+## Positive feature evidence (v1.3)
+
+The API can show up to three word or bigram features from the message that
+supported the predicted class. For each feature present after tokenization,
+we multiply its fitted TF-IDF value by that class's logistic-regression
+coefficient. We return only strictly positive contributions, highest first,
+with alphabetical ties. The list may be empty, for example when the message
+has no known vocabulary. The stub uses a fixed example list.
+
+These are positive terms in the predicted class's linear score, not causal
+explanations, evidence of what actually happened, or a comparison with the
+runner-up. The intercept and negative contributions are not shown. Unigrams
+and bigrams can overlap, and normalized bigrams need not be literal substrings
+of the input. Evidence is returned to the same caller only and never logged.
+Neither the fitted artifact nor the official test results change.
+
 ## Intended use and limitations
 
 Use as an English-language support-triage demo that suggests one of the 77 fixed intents. It does not make account decisions or execute banking actions. Keep people in the loop for ambiguous or high-impact requests. Closely related intents can be confused, especially requests to verify identity versus questions about why verification is needed. The model has no “unknown” or multiple-intent output, and an unfamiliar, empty, or unrelated input can still receive a label. The API rejects empty and overlength inputs; probabilities were not separately calibrated for real-world traffic.

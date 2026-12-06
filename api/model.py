@@ -7,6 +7,8 @@ from pathlib import Path
 
 import joblib
 
+from ml.explain import top_evidence
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CONTRACT_LABELS: list[str] = json.loads(
     (REPO_ROOT / "docs" / "contract-labels.json").read_text(encoding="utf-8")
@@ -26,6 +28,7 @@ class ModelLoadError(Exception):
 class Prediction:
     top: list[tuple[str, float]]  # TOP_K (label, score) pairs, best first
     model_version: str
+    evidence: list[str]  # contract v1.3: never log these, they are the user's own words
 
 
 class StubModel:
@@ -36,6 +39,7 @@ class StubModel:
         return Prediction(
             top=[("card_arrival", 0.6), ("card_delivery_estimate", 0.3), ("lost_or_stolen_card", 0.1)],
             model_version=self.version,
+            evidence=["card", "arrived"],
         )
 
 
@@ -82,9 +86,11 @@ class JoblibModel:
     def predict(self, text: str) -> Prediction:
         probabilities = self._pipeline.predict_proba([text])[0]
         best = sorted(range(len(probabilities)), key=lambda i: probabilities[i], reverse=True)[:TOP_K]
+        top = [(CONTRACT_LABELS[i], round(float(probabilities[i]), 4)) for i in best]
         return Prediction(
-            top=[(CONTRACT_LABELS[i], round(float(probabilities[i]), 4)) for i in best],
+            top=top,
             model_version=self.version,
+            evidence=top_evidence(self._pipeline, text, top[0][0], k=3),
         )
 
 

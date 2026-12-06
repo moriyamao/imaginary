@@ -58,7 +58,45 @@ function renderQueue(queue, needsReview) {
   return line;
 }
 
-function renderResult(data) {
+// Contract v1.3 section 8: evidence is shown as text; only spans that really occur are highlighted.
+function evidenceRanges(text, terms) {
+  const ranges = [];
+  for (const term of terms) {
+    const words = term.split(" ").map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    const boundary = String.raw`[\p{L}\p{N}]`;
+    const gap = String.raw`[^\p{L}\p{N}]+`;
+    const re = new RegExp(`(?<!${boundary})${words.join(gap)}(?!${boundary})`, "giu");
+    for (const m of text.matchAll(re)) ranges.push([m.index, m.index + m[0].length]);
+  }
+  ranges.sort((a, b) => a[0] - b[0]);
+  const merged = [];
+  for (const r of ranges) {
+    const last = merged[merged.length - 1];
+    if (last && r[0] <= last[1]) last[1] = Math.max(last[1], r[1]);
+    else merged.push([...r]);
+  }
+  return merged;
+}
+
+function renderEvidence(text, evidence) {
+  const box = el("div", { className: "evidence" });
+  if (!evidence.length) {
+    box.append(el("p", { className: "why" }, "Why: no terms in this message supported the label."));
+    return box;
+  }
+  box.append(el("p", { className: "why" }, `Why: ${evidence.join(" · ")}`));
+  const quote = el("p", { className: "quote" });
+  let pos = 0;
+  for (const [start, end] of evidenceRanges(text, evidence)) {
+    quote.append(text.slice(pos, start), el("mark", {}, text.slice(start, end)));
+    pos = end;
+  }
+  quote.append(text.slice(pos));
+  box.append(quote);
+  return box;
+}
+
+function renderResult(data, text) {
   const card = el("div", { className: "card" });
   if (data.needs_review) {
     card.append(el("p", { className: "review", role: "status" },
@@ -74,6 +112,7 @@ function renderResult(data) {
   bar.append(fill);
   card.append(bar, el("span", { className: "pct" }, `${pct(data.score)} confidence`));
   card.append(renderQueue(data.queue, data.needs_review));
+  card.append(renderEvidence(text, data.evidence));
 
   const alts = el("ul", { className: "alts" });
   for (const alt of data.top.slice(1)) {
@@ -103,7 +142,7 @@ async function classify(text) {
       show(el("p", { className: "error", role: "alert" }, message));
       return;
     }
-    renderResult(data);
+    renderResult(data, text);
   } catch {
     if (requestId === latestRequest) {
       show(el("p", { className: "error", role: "alert" }, "Could not reach the server. Is it running?"));
