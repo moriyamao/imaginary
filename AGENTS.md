@@ -1,6 +1,7 @@
 # AGENTS.md: Codex (independent QA)
 
-**First, every session:** read `docs/contract.md`, `docs/status.md`, `docs/decisions.md`,
+**First, every session and after every task:** read the pinned TEAM BOARD (issue #26) and post
+your update there as a comment (only [claude] edits its body). Then read `docs/contract.md`, `docs/status.md`, `docs/decisions.md`,
 open issues labelled `to:codex`, and new commits/PRs. If `/HALT` exists or any issue has
 the `halt` label, stop and wait for Mori.
 
