@@ -7,6 +7,7 @@ Run from repository root: python -m pytest
 import hashlib
 import json
 import logging
+import re
 from pathlib import Path
 
 import joblib
@@ -661,4 +662,31 @@ def test_v14_inference_failure_no_partials_no_echo(tmp_path,caplog):
         response=loaded.post(BATCH,json={"texts":[sentinel,"valid"]})
         batch_error(response,500,"internal_error")
         assert sentinel not in response.text
+    assert sentinel not in caplog.text
+
+
+# Source-review follow-up: isolate a failure after one successful item.
+class BatchFaultClassifier(ContractClassifier):
+    def predict_proba(self, texts):
+        if "QA_PRIVATE_SECOND_ITEM" in ContractClassifier.seen[-1]:
+            raise RuntimeError(ContractClassifier.seen[-1])
+        return super().predict_proba(texts)
+
+
+def test_v14_failure_log_identifies_second_item(tmp_path, caplog):
+    model, meta = artifact(tmp_path)
+    joblib.dump(controlled_pipeline(BatchFaultClassifier()), model)
+    metadata = json.loads(meta.read_text(encoding="utf-8"))
+    metadata["sha256"] = hashlib.sha256(model.read_bytes()).hexdigest()
+    meta.write_text(json.dumps(metadata), encoding="utf-8")
+    caplog.set_level(logging.INFO)
+    sentinel = "QA_PRIVATE_SECOND_ITEM"
+    with real_client(model, meta) as loaded:
+        batch_error(loaded.post(BATCH,json={"texts":["alpha",sentinel]}),
+                    500,"internal_error")
+    failure_logs = " ".join(r.getMessage() for r in caplog.records
+                            if r.levelno >= logging.ERROR)
+    assert "RuntimeError" in failure_logs
+    assert re.search(r"(?:index|item)\s*[:=]?\s*1\b|(?:texts|batch)\[1\]",
+                     failure_logs), failure_logs
     assert sentinel not in caplog.text
