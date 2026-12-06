@@ -562,3 +562,33 @@ bin ECE implements documented method. Counts sum1001;780/821=95.01%,
 overall mean-score/accuracy gap and ECE. Same-split selection caveat is explicit.
 Measured ECE/bin means remain attributed Syl results; QA did not rerun training.
 Source/report clearance posted on #48. Batch #49 remains blocking and CI pending.
+
+
+## v1.4 runtime clearance and follow-up reviews (2026-12-07 Manila)
+
+[codex] #49 verified fixed and closed at #45 ee28114: batch failure log now
+includes safe exception type, item index and length; single log unchanged,
+500 response unindexed/no partials. Raw fileMessages preserves CSV fields;
+request IDs suppress stale batch responses. UI checks are source review only.
+
+Independently read CI47669639726/job146145510385: checkout3296ef9
+(ee28114 into5bea9d4), Windows/CPython3.11.9,pinned install,
+**319 passed,1 warning in5.51s**,no skips reported. API test and record blobs
+match QA1e03948 exactly. Runtime clearance posted on #45; no remaining
+blocking application findings. No independent local Python/browser run claimed.
+https://github.com/moriyamao/imaginary/actions/runs/47669639726
+
+#50 036237a: commands/batch behavior/fix history/numbers agree, but blocking
+writeup wording extrapolates validation/CLINC observations to production.
+Align with Syl's review: validation-fit scope,59/1000 benchmark unflagged,
+at-or-above cutoff; replace below-diagonal wording with observed accuracy
+exceeding mean score. No new evaluation needed; clearance pending text fix.
+
+#51 design notes posted before any v1.5 source/tests. Experiment-only GO is
+testable: nested grouped OOF, whole-pipeline refits, class alignment, no outer/OOS
+selection or official-test access. Synthetic QA will cover temperature transform,
+stable softmax, top/tie order, rounded cutoff, strict meta/version/checksum,
+degraded loading, unchanged evidence/routing/stub and single/batch parity.
+Requested preregistered comparator policy, coverage reference, improvement tolerances,
+numeric OOS-regression bound and optimizer/T bounds before experiment. No shipping
+ack or contract adoption implied; binding text precedes contract-first tests.
