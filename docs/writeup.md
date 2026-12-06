@@ -153,19 +153,22 @@ results. All three were fixed before merge. The suite is now 319 tests, green on
 
 **Out-of-domain check (#43, Syl).** Evaluation only. On 1,000 out-of-scope queries from
 CLINC150 (CC BY 3.0, pinned and hash-checked, never trained on), the review flag caught
-**94.1%**. 59 slipped through, the highest at 0.989 confidence. CLINC's notion of "out of
-scope" isn't production traffic, so this is a stress test, not a guarantee.
+**941/1,000 (94.1%)**. 59/1,000 benchmark examples were unflagged, the highest scoring 0.9888.
+CLINC's "out of scope" is defined against its own label set, not against production traffic,
+so this is a benchmark stress test, not a production rate.
 
-**Calibration (#48, Syl).** Validation split only. The model is **underconfident**: its mean
-top score is 71.5% while it's right 88.1% of the time, below the diagonal in every one of 10
-bins (ECE 0.166). Above the 0.4358 cutoff, accepted predictions were 95.0% correct; flagged
-ones were 56.7% correct. In practice the displayed percentage understates how often the model
-is right. Temperature scaling is documented as a possible later fix, not applied.
+**Calibration (#48, Syl).** Measured on the held-out seed-42 Banking77 validation split,
+using a model fitted on the other 90% of train (not the full-train release). On that split
+the model was **underconfident**: mean top score 71.5% against 88.1% observed accuracy, and
+observed accuracy exceeded the mean score in each of the 10 bins (ECE 0.166). Predictions at
+or above the 0.4358 cutoff were 95.0% correct; flagged ones were 56.7% correct. On this
+held-out split, the displayed percentage understated how often the model was right.
+Temperature scaling is being evaluated as a gated experiment (#51), not applied.
 
 ## Limitations
 
-- **Closed set:** there is no "none of these" class. Off-topic input still gets one of the 77 labels. The review flag caught 94.1% of a CLINC150 out-of-scope set (#43), so about 1 in 17 off-topic messages can still look confident.
-- **Confidence is underconfident** (measured on validation, #48: mean score 71.5% vs 88.1% accuracy, ECE 0.166). Treat the score as a ranking signal, not a probability, and keep a person in the loop.
+- **Closed set:** there is no "none of these" class. Off-topic input still gets one of the 77 labels. On the CLINC150 out-of-scope benchmark (#43), 59/1,000 examples were unflagged; passing the cutoff doesn't make a prediction correct, and the benchmark rate isn't a production rate.
+- **Scores were underconfident on held-out Banking77 validation** (#48: mean score 71.5% vs 88.1% observed accuracy, ECE 0.166; 90% fit, not the full-train release). Treat the score as a ranking signal, not a probability, and keep a person in the loop.
 - English only, short single-intent messages. A message with two requests gets one label.
 - Seven test messages also appear in train (after normalization). This is disclosed in the model card and the split was left unchanged, so 0.891 is not a fully deduplicated estimate.
 - Banking77 phrasing is cleaner than real tickets. Expect lower accuracy on messy input.
