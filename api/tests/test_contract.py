@@ -25,6 +25,7 @@ STUB = {
         {"label": "lost_or_stolen_card", "score": 0.1},
     ],
     "model_version": "stub-0",
+    "needs_review": False,
 }
 
 
@@ -74,8 +75,9 @@ def assert_error(response, status, code, private_text=None):
 def assert_prediction(response, version):
     assert response.status_code == 200, response.text
     body = response.json()
-    assert set(body) == {"label", "score", "top", "model_version"}
+    assert set(body) == {"label", "score", "top", "model_version", "needs_review"}
     assert body["model_version"] == version
+    assert type(body["needs_review"]) is bool
     assert body["label"] in LABELS
     assert len(body["top"]) == 3
     for item in body["top"]:
@@ -100,6 +102,7 @@ def artifact(tmp_path, *, labels=None, fail=False):
         "sha256": hashlib.sha256(model.read_bytes()).hexdigest(),
         "labels": LABELS,
         "sklearn_version": "1.5.2",
+        "review_threshold": 0.5,
         "extra_key": "allowed by contract",
     }
     meta.write_text(json.dumps(metadata), encoding="utf-8")
@@ -291,3 +294,72 @@ def test_metadata_path_io_failure_degrades(tmp_path):
         }
         assert_error(degraded.post("/predict", json={"text": "card"}),
                      503, "model_not_loaded")
+
+
+# v1.1 issue #20: authored before opening draft PR #21.
+@pytest.mark.parametrize("threshold,expected", [
+    (0.000001, False),
+    (0.6122, False),
+    (0.6123, False),  # equality: strict less-than, never <=
+    (0.61231, True),  # displayed .6123 < threshold < raw .612345
+    (0.7, True),
+    (0.9999999999999999, True),
+])
+def test_v11_review_flag_uses_returned_score(tmp_path, threshold, expected):
+    model, meta = artifact(tmp_path)
+    metadata = json.loads(meta.read_text(encoding="utf-8"))
+    metadata["review_threshold"] = threshold
+    meta.write_text(json.dumps(metadata), encoding="utf-8")
+    with real_client(model, meta) as loaded:
+        body = assert_prediction(loaded.post("/predict", json={"text": "card"}), "qa-controlled-1")
+        assert body["label"] == LABELS[0]
+        assert body["score"] == 0.6123
+        assert body["needs_review"] is expected
+        assert body["needs_review"] is (body["score"] < threshold)
+
+
+@pytest.mark.parametrize("threshold", [
+    None, False, True, 0, 1, -0.01, 1.01, "0.5", [], {},
+    float("nan"), float("inf"), float("-inf"),
+])
+def test_v11_invalid_review_threshold_degrades(tmp_path, threshold):
+    model, meta = artifact(tmp_path)
+    metadata = json.loads(meta.read_text(encoding="utf-8"))
+    metadata["review_threshold"] = threshold
+    meta.write_text(json.dumps(metadata), encoding="utf-8")
+    with real_client(model, meta) as degraded:
+        health = degraded.get("/health")
+        assert health.status_code == 200
+        assert health.json() == {
+            "status": "degraded", "model_loaded": False, "model_version": None
+        }
+        assert_error(degraded.post("/predict", json={"text": "card"}), 503, "model_not_loaded")
+
+
+def test_v11_missing_review_threshold_degrades(tmp_path):
+    model, meta = artifact(tmp_path)
+    metadata = json.loads(meta.read_text(encoding="utf-8"))
+    del metadata["review_threshold"]
+    meta.write_text(json.dumps(metadata), encoding="utf-8")
+    with real_client(model, meta) as degraded:
+        assert degraded.get("/health").json() == {
+            "status": "degraded", "model_loaded": False, "model_version": None
+        }
+        assert_error(degraded.post("/predict", json={"text": "card"}), 503, "model_not_loaded")
+
+
+def test_v11_threshold_is_loaded_once(tmp_path):
+    model, meta = artifact(tmp_path)
+    with real_client(model, meta) as loaded:
+        first = assert_prediction(loaded.post("/predict", json={"text": "card"}), "qa-controlled-1")
+        assert first["needs_review"] is False
+        metadata = json.loads(meta.read_text(encoding="utf-8"))
+        metadata["review_threshold"] = 0.9
+        meta.write_text(json.dumps(metadata), encoding="utf-8")
+        assert loaded.post("/predict", json={"text": "card"}).json() == first
+    with real_client(model, meta) as restarted:
+        second = assert_prediction(restarted.post("/predict", json={"text": "card"}), "qa-controlled-1")
+        assert second["needs_review"] is True
+        assert {k: v for k, v in first.items() if k != "needs_review"} == {
+            k: v for k, v in second.items() if k != "needs_review"
+        }
