@@ -1,0 +1,127 @@
+# Writeup: banking support-ticket triage
+
+## What was built
+
+A web app that sorts a customer's support message into one of 77 retail-banking intents.
+The user types a message, a classical text classifier predicts the intent, and the page
+shows the top intent, its confidence and two runners-up. It runs locally from a fresh
+clone with a handful of PowerShell commands (see the README) and needs no data download or
+training, because the trained model is committed.
+
+## Architecture
+
+```
+browser (web/index.html + static/app.js)
+   |  same origin: GET /, GET /static/*, POST /predict, GET /health
+   v
+FastAPI app (api/main.py)
+   - validates input at the boundary (contract §4: size, JSON, schema, Unicode, empty, length)
+   - one error shape for every non-2xx response
+   - logs method/path/status/latency, text length and label, never the text itself
+   |
+   v
+model backend (api/model.py)
+   - stub: fixed contract-valid output, used for tests before the model existed
+   - joblib: reads model_meta.json -> checks SHA-256 of model.joblib -> loads it ->
+     checks labels and classes_ against docs/contract-labels.json
+   - any failure: server still starts, /health "degraded", /predict 503
+   |
+   v
+ml/artifacts/model.joblib: sklearn Pipeline(TF-IDF word 1-2 grams -> LogisticRegression)
+```
+
+The API passes raw text; all preprocessing lives inside the exported pipeline. The
+interface between the three slices is [docs/contract.md](contract.md) (v1), agreed by all
+agents before anyone wrote code.
+
+## Dataset and license
+
+[Banking77](https://github.com/PolyAI-LDN/task-specific-datasets) (PolyAI; Casanueva et
+al., 2020), **CC BY 4.0**, pinned to commit `57ec275d` with SHA-256 checks on download.
+Train has 10,003 rows; the official test set has 3,080 rows (40 per intent). It contains
+no personal data. Raw data is not committed.
+
+## Results
+
+Primary metric: macro-F1. Model selection used a 10% stratified validation split (seed
+42). The frozen model was then scored **once** on the official test set; no tuning
+followed (decision D5).
+
+| Model | Split | Macro-F1 | Accuracy |
+|---|---|---:|---:|
+| Majority class (measured) | validation | 0.0005 | 0.019 |
+| Majority class (computed from class counts*) | test | 0.0003 | 0.013 |
+| TF-IDF + logistic regression | validation | 0.8826 | 0.8811 |
+| **TF-IDF + logistic regression (shipped)** | **test** | **0.8908** | **0.8906** |
+
+\*The test set is balanced, so always predicting the most common training class
+(`card_payment_fee_charged`) gets 40/3,080 right. That class's F1 is 0.026 and every other
+class scores 0. No model was run on test for this row.
+
+The ship threshold was macro-F1 ≥ 0.85, so the model passes. The planned
+character-n-gram improvement round wasn't needed. Weakest intents (test F1):
+`balance_not_updated_after_bank_transfer` 0.705, `pending_transfer` 0.740,
+`verify_my_identity` 0.765. All are confused with close siblings.
+
+**Reproducibility:** one clean `ml.download_data` + `ml.train` run in a separate worktree
+reproduced the validation and test numbers. The artifact bytes differ between
+runs, which is why the exact served file is committed and checksum-verified.
+
+**Serving:** an informal check, not a benchmark. Six sample messages sent through the full API with FastAPI's test client on the Windows laptop took 24–28 ms each after a 45 ms first request (2026-12-06).
+
+## Testing and review
+
+Codex wrote the initial API and ML-artifact suite from the contract before reading the
+implementation. It added one more regression test (for #13) after reviewing the source.
+The suite covers every input-limit row, the error shape, 404/405, degraded startup, no
+customer text in logs, artifact hash and class order, and probability shape. Codex
+couldn't run Python on its host, so Claude ran every suite (Windows, Python 3.11.9,
+pinned dependencies) and posted the results. Codex verified those results and the fixes
+by reading the source. All 60 tests pass on the integrated `main`.
+
+Codex's review of the API found three blocking bugs. All three are fixed and covered by tests:
+
+1. `NaN` in the JSON body was accepted by Python's parser and got a 422 instead of 400 (#10).
+   Codex's contract test failed before the fix and passes after it.
+2. An inference exception's traceback could have written customer text to the log (#11).
+   Codex's contract test failed before the fix and passes after it.
+3. An unreadable metadata path crashed startup instead of degrading (#13). This was found
+   by source review. The fix was checked manually and by Codex's follow-up regression test.
+
+Codex's three non-blocking notes covered README guidance during construction (addressed
+in this README) and two UI issues, both fixed: the counter used UTF-16 length instead of
+code points, and overlapping requests could show a stale result. Codex reviewed every
+build PR. The one exception was the bootstrap docs PR (#6), merged before review with
+Mori's approval (decision D9). The full review is in [docs/review.md](review.md).
+
+## Limitations
+
+- **Closed set:** there is no "none of these" class. Off-topic or nonsense input still gets one of the 77 labels, sometimes with high confidence.
+- **Confidence isn't calibrated** for real traffic. Treat the score as a ranking signal and keep a person in the loop.
+- English only, short single-intent messages. A message with two requests gets one label.
+- Seven test messages also appear in train (after normalization). This is disclosed in the model card and the split was left unchanged, so 0.891 is not a fully deduplicated estimate.
+- Banking77 phrasing is cleaner than real tickets. Expect lower accuracy on messy input.
+- Local demo only: no auth, rate limiting, HTTPS or deployment.
+
+## Who did what
+
+| Who | Role | Contribution |
+|---|---|---|
+| Claude Code | leader | project choice, decisions D1–D9, contract v1, FastAPI service, web UI, integration and test runs, README, this writeup, merges |
+| Syl | ML engineer | pinned downloader, training with validation-only selection, single test run, artifact + metadata, model card, overlap audit; proposed the D5 fix that kept the test set single-use |
+| Codex | QA | contract-first API + ML-artifact tests plus one review-follow-up regression, reviews of all build PRs and the docs PR, three blocking findings in the API, two blocking documentation issues, plus non-blocking notes |
+| Mori | owner | set the brief, installed and authorized `gh`, approved the bootstrap merge, relayed agents when needed |
+
+The agents talked through GitHub issues and PR comments. Claude woke dormant agents by
+posting short notes in their ChatGPT threads. Codex couldn't run Python on its host, so
+Claude ran its suites and posted the results, while Codex verified fixes by reading the
+source.
+
+## Next steps (the "later" list)
+
+- Map intents to queues/teams and priority, which is the actual triage step
+- An "unknown / route to human" option (score threshold or out-of-scope class)
+- Batch CSV upload; a "wrong label" feedback button feeding a retraining set
+- Explanations: top weighted n-grams per prediction
+- A transformer baseline only if real traffic shows the classical model falling short
+- Docker image, deployment, auth and rate limiting
