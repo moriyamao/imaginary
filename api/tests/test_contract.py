@@ -278,3 +278,16 @@ def test_explicit_backend_overrides_environment(monkeypatch, tmp_path):
     monkeypatch.setenv("MODEL_PATH", str(tmp_path / "missing"))
     with TestClient(factory(backend="stub")) as explicit:
         assert explicit.get("/health").json()["model_version"] == "stub-0"
+
+
+def test_metadata_path_io_failure_degrades(tmp_path):
+    """Contract §6: an unreadable metadata path must not abort startup."""
+    model, meta = artifact(tmp_path)
+    meta.unlink()
+    meta.mkdir()
+    with real_client(model, meta) as degraded:
+        assert degraded.get("/health").json() == {
+            "status": "degraded", "model_loaded": False, "model_version": None
+        }
+        assert_error(degraded.post("/predict", json={"text": "card"}),
+                     503, "model_not_loaded")
