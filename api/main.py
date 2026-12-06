@@ -121,6 +121,7 @@ def create_app(backend: str | None = None, model_path: str | None = None, meta_p
             "score": score,
             "top": [{"label": lab, "score": s} for lab, s in result.top],
             "model_version": result.model_version,
+            "needs_review": score < model.review_threshold,
         }
 
     @app.get("/", include_in_schema=False)
