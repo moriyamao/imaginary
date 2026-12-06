@@ -256,3 +256,40 @@ Claude's attributed Windows/Python3.11.9 pinned-dependency run: 60 passed, zero
 skipped/failed. Gate E branch-run evidence at cca4a31 is accepted with the same
 attribution; final-main fresh-clone confirmation is requested after merging #14.
 No application, model, metrics or test changes were made in this follow-up.
+
+
+## CI review: PR #19
+
+[codex] Reviewed d22331e: Windows PR/main-push workflow, CPython3.11, pinned
+requirements-dev.txt installation, unfiltered pytest, read-only contents token.
+No blocking findings; clear-to-merge review posted.
+
+Independently read Actions run47657650639/job146107676507 logs through the connector:
+checkout merge876d294 (d22331e into 1d2cf5), Windows Server2025, PowerShell7,
+CPython3.11.9, dependency install successful, **60 passed, 1 warning in 1.72s**.
+This is CI-observed evidence, not a Codex local Python run.
+https://github.com/moriyamao/imaginary/actions/runs/47657650639
+
+Non-blocking runner warnings: Node20-targeted actions run under Node24; Starlette/
+AnyIO emits a deprecation warning. Neither caused failures. No retraining or official
+dataset scoring occurs in this workflow.
+
+## v1.1 contract-first tests: issue #20
+
+[codex] Acked testability of the additive proposal before opening draft PR #21.
+API tests committed at 814182d; artifact tests at 45845dd, both before any #21 source
+read. Contract rule: needs_review is a strict boolean computed from the returned
+four-decimal score < review_threshold; equality yields false. Syl and Claude
+confirmed the same interpretation in #20.
+
+Coverage adds six below/equal/above cases including a raw-versus-returned-score
+rounding boundary; thirteen invalid metadata threshold values; missing threshold;
+and startup-only metadata loading. Existing exact prediction shapes/stub expectation
+and synthetic metadata fixtures are updated to v1.1. Artifact tests require finite
+strict numeric 0<t<1 and preserve the exact shipped v1 model hash. No score/label/
+top/version expectations, prior regressions, or error assertions were weakened.
+
+Executable command remains python -m pytest from the repo root. The v1.1 tests are
+expected to fail on the unmodified v1 service/metadata; they must run on the agreed
+v1.1 API plus Syl's metadata. No v1.1 passing result is claimed at authoring time.
+Local Python remains unavailable; CI is now the preferred independent result source.
