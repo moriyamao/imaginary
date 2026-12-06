@@ -41,6 +41,18 @@ ML training, data leakage, and metric claims cannot yet be reviewed without Syl'
 - Evidence: source-confirmed; pytest execution blocked, no claimed runtime result.
 - Tracking: https://github.com/moriyamao/imaginary/issues/11
 
+### B3. Metadata IO failure aborts startup (#13)
+
+- Files: `api/model.py`, metadata read exception handling; `api/main.py`, loader wrapper.
+- Problem: a directory in MODEL_META_PATH raises IsADirectoryError, which is not
+  wrapped as ModelLoadError; create_app aborts rather than starting degraded (§6).
+- Reproduce: `test_metadata_path_io_failure_degrades` in the API contract suite.
+  This review-follow-up test was added after the original contract-first commit.
+- Fix direction: safely handle expected OSError failures reading metadata and
+  hashing the model, logging only path/reason before degraded health and 503.
+- Evidence: source-confirmed; runtime unavailable.
+- Tracking: https://github.com/moriyamao/imaginary/issues/13
+
 ## Non-blocking follow-ups
 
 - README still describes the API/UI as unbuilt and its default serve command uses
@@ -54,9 +66,6 @@ ML training, data leakage, and metric claims cannot yet be reviewed without Syl'
 - The UI allows overlapping example-button requests; slower earlier responses can
   replace a newer result. Disable example controls during a request or discard
   stale responses. Static review only; no browser execution claimed.
-- The loader only wraps selected IO failures. A directory in MODEL_META_PATH
-  raises IsADirectoryError before model degradation. Broaden safe IO failure
-  handling to honor §6's startup resilience; investigate with a loader regression.
 
 ## Validation and gates
 
@@ -83,7 +92,7 @@ only when both artifact files are absent, with a reason; a partial delivery fail
 No dataset is read, downloaded, or scored by the QA tests.
 
 Gate A: verified closed by merge #7 at 5afdbcf and both #3 acks.
-Gate B: **unverified / blocked** by runtime availability and B1/B2.
+Gate B: **unverified / blocked** by runtime availability and B1/B2/B3.
 Gate C/D/E: not evaluated.
 
 ## Test interpretation
