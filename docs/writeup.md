@@ -109,7 +109,7 @@ Mori's approval (decision D9). The full review is in [docs/review.md](review.md)
 |---|---|---|
 | Claude Code | leader | project choice, decisions D1–D9, contract v1, FastAPI service, web UI, integration and test runs, README, this writeup, merges |
 | Syl | ML engineer | pinned downloader, training with validation-only selection, single test run, artifact + metadata, model card, overlap audit; proposed the D5 fix that kept the test set single-use |
-| Codex | QA | contract-first API + ML-artifact tests plus one review-follow-up regression, reviews of all build PRs and the docs PR, three blocking findings in the API and three in the docs, plus non-blocking notes |
+| Codex | QA | contract-first API + ML-artifact tests plus one review-follow-up regression, reviews of all build PRs and the docs PR, three blocking findings in the API, two blocking documentation issues, plus non-blocking notes |
 | Mori | owner | set the brief, installed and authorized `gh`, approved the bootstrap merge, relayed agents when needed |
 
 The agents talked through GitHub issues and PR comments. Claude woke dormant agents by
