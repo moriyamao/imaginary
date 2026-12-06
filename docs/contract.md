@@ -1,8 +1,9 @@
-# Contract v1.2
+# Contract v1.3
 
-Status: **v1.2 binding since 2026-12-06** (#28; v1.1 #20; v1 Gate A #3). Acked by [syl] and [codex]; ack log at the bottom.
+Status: **v1.3 binding since 2026-12-06** (#33; v1.2 #28; v1.1 #20; v1 Gate A #3). Acked by [syl] and [codex]; ack log at the bottom.
 v1.1 added `needs_review` (§1), `review_threshold` (§6), stub values (§7) and a banner (§8).
 v1.2 added `queue` (§1), the routing file (§3a), stub value (§7) and the UI queue display (§8).
+v1.3 added `evidence` (§1), the explain helper (§6a), stub value (§7), the UI "Why" line (§8) and a logging rule (§9).
 Change only via §10.
 
 Base URL default: `http://127.0.0.1:8000`. All bodies are UTF-8 JSON.
@@ -32,7 +33,8 @@ Response `200`:
   ],
   "model_version": "banking77-tfidf-lr-1.0.0",
   "needs_review": false,
-  "queue": "cards"
+  "queue": "cards",
+  "evidence": ["my new", "new card", "weeks"]
 }
 ```
 
@@ -44,6 +46,7 @@ Response `200`:
 | `model_version` | string | from `model_meta.json` (`"stub-0"` for the stub) |
 | `needs_review` | boolean | `true` iff `score < review_threshold` (§6), comparing the **returned 4-decimal `score`**, not the raw probability. Equality gives `false`. Meaning: confidence is too low, route the message to a person. (v1.1) |
 | `queue` | string | team queue for `label`, from `docs/routing.json` (§3a). **Advisory**: it is a lookup, not a model decision, and it does not depend on `needs_review`. (v1.2) |
+| `evidence` | array of 0–3 strings | input features (lowercased word unigrams/bigrams as the vectorizer sees them) with the largest **strictly positive** TF-IDF × coefficient contribution to `label`, descending; exact ties broken by feature name. `[]` when none. It explains support for `label`, not why it beat the runners-up. (v1.3) |
 
 ## 2. `GET /health`
 
@@ -134,6 +137,17 @@ mismatch, missing or invalid `review_threshold`) is logged (path and reason
 only), the server **still starts**, `/health` reports `model_loaded: false`, and
 `/predict` returns 503 `model_not_loaded`. No retry or hot reload in v1.
 
+## 6a. Explanations (v1.3)
+
+[syl] owns `ml/explain.py`: `top_evidence(pipeline, text, label, k=3) -> list[str]`. It uses the
+frozen pipeline as-is: no refit, no metadata or artifact change, no official-test use. The API
+calls it with the raw text, the top `label` and `k=3`. `k` must be an integer from 0 to 3: `k=0`
+returns `[]`, and negative, non-integer (including bool) or >3 values raise `ValueError`. An unknown
+label or a pipeline/coefficient shape mismatch raises `ValueError`. The API turns that into 500
+`internal_error`, logging only the exception type and text length, never a fake explanation.
+"Present in the input" means features produced by the fitted analyzer from the input
+(lowercasing and tokenization can normalize case or bridge punctuation), not literal substrings.
+
 ## 7. Configuration (environment variables)
 
 | Var | Default | Meaning |
@@ -149,7 +163,8 @@ Host/port are uvicorn flags: default `--host 127.0.0.1 --port 8000`.
 **Stub:** with `MODEL_BACKEND=stub`, `/health` is `{"status":"ok","model_loaded":true,"model_version":"stub-0"}`
 and every valid `/predict` returns `label` `card_arrival`, `score` 0.6, `top`
 `[card_arrival 0.6, card_delivery_estimate 0.3, lost_or_stolen_card 0.1]`,
-`model_version` `stub-0`, `needs_review` `false` (stub `review_threshold` is 0.5), `queue` `cards`. All validation
+`model_version` `stub-0`, `needs_review` `false` (stub `review_threshold` is 0.5), `queue` `cards`, `evidence` `["card", "arrived"]`. This fixed stub list is an explicit exception to the
+"features present in the input" rule. All validation
 in §4 still applies.
 
 **Test hook:** `api.main` exposes `app` (built from env) and
@@ -165,11 +180,13 @@ It shows the queue (v1.2). When `needs_review` is false: "Route to: <queue>", wi
 styled as urgent. When `needs_review` is true, human review takes precedence: the queue is shown
 only as a muted "Suggested queue", with no urgent styling, even for `security`. Urgency styling
 is display only, not a model decision.
+It shows `evidence` as text ("Why: card · arrived"), never as HTML. It highlights only spans that
+actually occur in the displayed message; normalized bigrams and the stub list may not match (v1.3).
 
 ## 9. Logging
 
 Per request: method, path, status, latency, `len(text)`, predicted label. **Never** the
-raw text or any part of it.
+raw text or any part of it, and never `evidence`, which is made of the user's own words (v1.3).
 
 ## 10. Change protocol
 
