@@ -49,6 +49,51 @@ These results describe the held-out split used to choose the cutoff, not a separ
 
 The cutoff belongs to this artifact. The original training command does not select a review threshold, so its new metadata is not ready for the strict v1.1 loader. Use the checked-in artifact pair for serving; do not copy this threshold to a differently trained model without validation.
 
+## Confidence calibration (validation only)
+
+We fitted the unchanged word TF-IDF + logistic-regression recipe on the
+9,002-row seed-42 fit split and scored the 1,001 held-out validation rows.
+We did not evaluate the shipped full-train artifact on those rows because it
+had already seen them. Scores are the API-style top-class probabilities
+rounded to four decimals. The shipped model, review cutoff, and official
+Banking77 test results were untouched.
+
+Top-label **expected calibration error (ECE) was 0.16635** (16.63 percentage
+points): the count-weighted mean of the absolute differences between each
+bin's mean score and accuracy. We fixed ten equal-width bins in advance,
+including the lower bound and excluding the upper except for the last bin.
+The mean score was **71.48%**, versus **88.11%** observed accuracy. Accuracy
+exceeded mean score in all ten bins, so the model was consistently
+underconfident on this split. These are in-domain validation estimates,
+not a guarantee for the full-train refit, real tickets or off-topic text.
+
+| Score bin | Count | Mean score | Observed accuracy |
+| --- | ---: | ---: | ---: |
+| [0.0, 0.1) | 12 | 0.0806 | 25.00% |
+| [0.1, 0.2) | 40 | 0.1591 | 50.00% |
+| [0.2, 0.3) | 46 | 0.2611 | 52.17% |
+| [0.3, 0.4) | 57 | 0.3498 | 70.18% |
+| [0.4, 0.5) | 60 | 0.4494 | 75.00% |
+| [0.5, 0.6) | 85 | 0.5507 | 81.18% |
+| [0.6, 0.7) | 78 | 0.6532 | 92.31% |
+| [0.7, 0.8) | 127 | 0.7556 | 94.49% |
+| [0.8, 0.9) | 171 | 0.8529 | 97.08% |
+| [0.9, 1.0] | 325 | 0.9529 | 99.38% |
+
+At the unchanged review cutoff of `0.4358`, accepted predictions were
+**780/821 correct (95.01%)** at or above the cutoff, and flagged predictions
+were **102/180 correct (56.67%)** below it. One prediction equaled the cutoff
+and was accepted. The review cutoff was selected on this same validation
+split, so these group accuracies are descriptive, not an independent
+estimate of cutoff performance.
+
+Reproduce with `python -m ml.calibration` (or `--json`). It hash-checks and
+reads only the pinned D2 training file, fits in memory, and writes no artifacts.
+A later option is to fit a single temperature on separate calibration data
+and compare against the unchanged baseline on disjoint evaluation data.
+Before adopting it, check reliability and the impact on review coverage,
+accepted accuracy and off-topic misses. No calibrator was fitted here.
+
 ## Positive feature evidence (v1.3)
 
 The API can show up to three word or bigram features from the message that
