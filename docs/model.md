@@ -32,6 +32,23 @@ The official score passes the 0.85 threshold. The majority baseline was evaluate
 | `card_not_working` | 0.661 | 0.925 | 0.771 |
 | `topping_up_by_card` | 0.875 | 0.700 | 0.778 |
 
+## Human review threshold (v1.1)
+
+The API sets `needs_review: true` when the returned top score (rounded to four decimals) is below **0.4358**. A score of 0.4358 is not flagged. The flag is a suggestion for human review; it does not automatically route tickets.
+
+To select the cutoff, we fit the unchanged word TF-IDF + logistic regression configuration on the 9,002-row fit partition and predicted the 1,001 held-out rows from the same seed-42 stratified split. We did not use the shipped full-train refit for these predictions because it had already seen those rows. We matched the API's rounding and chose the lowest four-decimal cutoff where at least 95% of accepted predictions were correct. At the preceding cutoff (0.4357), 780 of 822 accepted predictions were correct (94.89%).
+
+| Validation measure | Result |
+| --- | ---: |
+| Accepted coverage | 821/1,001 (82.02%) |
+| Flagged for review | 180/1,001 (17.98%) |
+| Accuracy among accepted predictions | 780/821 (95.01%) |
+| Validation errors flagged | 78/119 (65.55%) |
+
+These results describe the held-out split used to choose the cutoff, not a separately measured test result or a production guarantee. The threshold does not calibrate probabilities or reliably detect off-topic inputs. The official test was not accessed or rescored for this change; the shipped model bytes, version, SHA-256 and frozen evaluation are unchanged.
+
+The cutoff belongs to this artifact. The original training command does not select a review threshold, so its new metadata is not ready for the strict v1.1 loader. Use the checked-in artifact pair for serving; do not copy this threshold to a differently trained model without validation.
+
 ## Intended use and limitations
 
 Use as an English-language support-triage demo that suggests one of the 77 fixed intents. It does not make account decisions or execute banking actions. Keep people in the loop for ambiguous or high-impact requests. Closely related intents can be confused, especially requests to verify identity versus questions about why verification is needed. The model has no “unknown” or multiple-intent output, and an unfamiliar, empty, or unrelated input can still receive a label. The API rejects empty and overlength inputs; probabilities were not separately calibrated for real-world traffic.
