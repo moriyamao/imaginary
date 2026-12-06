@@ -1,6 +1,21 @@
 # Independent QA review
 
-## Current outcome
+## Current gate status (2026-12-06)
+
+- Gate D confirmed on integrated main `b08375af6f010b5a9ecc96972c4fc44d50e3d685`.
+  All reviewed build slices and tests are merged; no runtime blocking issues remain.
+  API test blob `27f392d` matches the reviewed suite. Claude reports Windows,
+  Python3.11.9, pinned requirements-dev.txt: **60 passed, 0 skipped, 0 failed**;
+  committed artifact SHA matches model card and metadata.
+  Evidence: https://github.com/moriyamao/imaginary/issues/5#issuecomment-7452982880
+- PR #14 initially has documentation blockers #15/#16; these concern proposed
+  documentation at `d6c7c90`, not the accepted runtime baseline.
+- Gate E: Claude reports a fresh empty-folder clone of `feat/docs` at `cca4a31`,
+  install exit0, 60 tests passed, health/model loaded, example prediction and browser
+  UI success. Independent Codex execution remains unavailable. Exact venv command
+  attribution and final-main confirmation are requested before final acceptance.
+
+## Prior runtime review outcome
 
 [codex] Re-reviewed API PR #8 at `2891bb31f3b7d5ccf1d7d8e52d56155ef859b30a`.
 All three findings below are fixed and issues #10/#11/#13 closed. No remaining
@@ -79,7 +94,7 @@ ML training, leakage disclosures and metric claims were subsequently reviewed on
 - Evidence: source-confirmed; runtime unavailable.
 - Tracking: https://github.com/moriyamao/imaginary/issues/13
 
-## Non-blocking follow-ups
+## Historical non-blocking follow-ups (UI items resolved; README reviewed in PR #14)
 
 - README still describes the API/UI as unbuilt and its default serve command uses
   joblib without a delivered artifact. Expected during construction; verify and
@@ -119,7 +134,7 @@ No dataset is read, downloaded, or scored by the QA tests.
 
 Gate A: verified closed by merge #7 at 5afdbcf and both #3 acks.
 Gate B: accepted after source re-review and attributed owner-run evidence (see current outcome).
-Gate C/D/E: not evaluated.
+Gate C: accepted from attributed complete combined-tree evidence.\nGate D: confirmed on integrated main b08375a; see current gate status.\nGate E: branch-run evidence reported by Claude; final-main confirmation pending.
 
 ## Test interpretation
 
@@ -165,6 +180,50 @@ flow and internal report consistency, not historical proof of the number of exec
 Independent binary checksum, deserialization, model outputs, and Windows train/evaluate
 commands remain unverified because Python cannot launch locally. Requested QA PR #12
 `ml/tests` execution on the delivered artifact via PR #9. No retraining or official
-test-set rescore was performed. No merge clearance for runtime-dependent gates.
+test-set rescore was performed. This described the original runtime limitation; subsequent owner-run evidence and gate decisions are recorded above.
 
 Latest runtime evidence: https://github.com/moriyamao/imaginary/pull/12#issuecomment-7452924963
+
+## Documentation review: PR #14
+
+[codex] Reviewed `feat/docs` at `d6c7c90ac6bd8e0e62b0bad659f00626c8f16e95`.
+README, writeup and status compared with model card, frozen report, QA record,
+contract v1 and decisions D1–D9. ML scores, count-only comparator and weakest-class
+figures match. No model execution, official-test rescoring or retraining requested.
+
+### D1. Blocking: incorrect QA chronology and scope (#15)
+
+- Files: docs/writeup.md, Testing and review / Who did what; README, How it was built.
+- Claims all 60 tests preceded source review and every bug first had a failing run.
+  The metadata-directory regression was added after source review at f982004;
+  no pre-fix failed run for #13 is recorded. #10/#11 do have Claude's pre-fix failures.
+- Claims every PR reviewed and four non-blocking findings. D9 records the explicit
+  bootstrap #6 prior-review exception. Final review record lists three non-blocking
+  follow-ups; loader finding was promoted to blocking.
+- Reproduce: compare these passages with this file's Scope, B3, non-blocking list,
+  D9, and the cited #8 execution comments.
+- Fix: describe the initial contract-first suite plus one review-follow-up regression;
+  separate source findings from observed failing runs; attribute execution to Claude;
+  acknowledge bootstrap exception and omit unsupported finding count.
+- Tracking: https://github.com/moriyamao/imaginary/issues/15
+
+### D2. Blocking: evaluation-lock bypass and overly broad restore instructions (#16)
+
+- File: README, Retraining paragraph.
+- Deleting data/raw to repeat scoring undermines D5's single-use/no-test-tuning rule.
+  git checkout -- ml/ also discards unrelated tracked source/test modifications.
+- Fix: use ml.evaluate for the frozen result; preserve the reservation, with any
+  new evaluation following owner-approved procedure. Restore only model.joblib,
+  model_meta.json and evaluation.json. Describe one observed clean reproduction,
+  not a guarantee of identical metrics or changed bytes on every future run.
+- Reproduce: compare README paragraph to D5 and model card artifact/command section.
+- Tracking: https://github.com/moriyamao/imaginary/issues/16
+
+### Documentation follow-ups
+
+- docs/writeup.md's ~25ms serving claim lacks sample size, statistic and benchmark
+  method in the reviewed evidence. Add a dated measurement record or remove it.
+- Writeup says four commands; README quick start includes five command lines with cd.
+- Gate E status record abbreviates pytest/uvicorn as bare python despite installation
+  into an unactivated venv. Record the exact venv executable commands and revision.
+- No docs merge clearance at d6c7c90 until #15/#16 are corrected.
