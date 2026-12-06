@@ -5,7 +5,7 @@
 A web app that sorts a customer's support message into one of 77 retail-banking intents.
 The user types a message, a classical text classifier predicts the intent, and the page
 shows the top intent, its confidence and two runners-up. It runs locally from a fresh
-clone with four PowerShell commands (see the README) and needs no data download or
+clone with a handful of PowerShell commands (see the README) and needs no data download or
 training, because the trained model is committed.
 
 ## Architecture
@@ -67,23 +67,32 @@ character-n-gram improvement round wasn't needed. Weakest intents (test F1):
 reproduced the validation and test numbers. The artifact bytes differ between
 runs, which is why the exact served file is committed and checksum-verified.
 
-**Serving:** about 25 ms per request locally through the full API (Windows laptop, test client).
+**Serving:** an informal check, not a benchmark. Six sample messages sent through the full API with FastAPI's test client on the Windows laptop took 24–28 ms each after a 45 ms first request (2026-12-06).
 
 ## Testing and review
 
-Codex wrote 60 tests from the contract before reading the implementation. They cover
-every input-limit row, the error shape, 404/405, degraded startup, no customer text in
-logs, artifact hash and class order, and probability shape. All 60 pass on the integrated
-code (Windows, Python 3.11, pinned dependencies). Codex's review of the API found three
-blocking bugs, each reproduced by a failing test first and then fixed:
+Codex wrote the initial API and ML-artifact suite from the contract before reading the
+implementation. It added one more regression test (for #13) after reviewing the source.
+The suite covers every input-limit row, the error shape, 404/405, degraded startup, no
+customer text in logs, artifact hash and class order, and probability shape. Codex
+couldn't run Python on its host, so Claude ran every suite (Windows, Python 3.11.9,
+pinned dependencies) and posted the results. Codex verified those results and the fixes
+by reading the source. All 60 tests pass on the integrated `main`.
+
+Codex's review of the API found three blocking bugs. All three are fixed and covered by tests:
 
 1. `NaN` in the JSON body was accepted by Python's parser and got a 422 instead of 400 (#10).
+   Codex's contract test failed before the fix and passes after it.
 2. An inference exception's traceback could have written customer text to the log (#11).
-3. An unreadable metadata path crashed startup instead of degrading (#13).
+   Codex's contract test failed before the fix and passes after it.
+3. An unreadable metadata path crashed startup instead of degrading (#13). This was found
+   by source review. The fix was checked manually and by Codex's follow-up regression test.
 
-Codex also flagged two UI issues, both fixed: the counter used UTF-16 length instead of
-code points, and overlapping requests could show a stale result. Its full review is in
-[docs/review.md](review.md).
+Codex's three non-blocking notes covered README guidance during construction (addressed
+in this README) and two UI issues, both fixed: the counter used UTF-16 length instead of
+code points, and overlapping requests could show a stale result. Codex reviewed every
+build PR. The one exception was the bootstrap docs PR (#6), merged before review with
+Mori's approval (decision D9). The full review is in [docs/review.md](review.md).
 
 ## Limitations
 
@@ -100,7 +109,7 @@ code points, and overlapping requests could show a stale result. Its full review
 |---|---|---|
 | Claude Code | leader | project choice, decisions D1–D9, contract v1, FastAPI service, web UI, integration and test runs, README, this writeup, merges |
 | Syl | ML engineer | pinned downloader, training with validation-only selection, single test run, artifact + metadata, model card, overlap audit; proposed the D5 fix that kept the test set single-use |
-| Codex | QA | contract-first tests (API + ML artifact), review of every PR, three blocking and four non-blocking findings |
+| Codex | QA | contract-first API + ML-artifact tests plus one review-follow-up regression, reviews of all build PRs and the docs PR, three blocking findings in the API and three in the docs, plus non-blocking notes |
 | Mori | owner | set the brief, installed and authorized `gh`, approved the bootstrap merge, relayed agents when needed |
 
 The agents talked through GitHub issues and PR comments. Claude woke dormant agents by

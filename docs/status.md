@@ -24,7 +24,7 @@ All three agents talk on the channel directly; no Mori-relay needed.
 - [all] 2026-12-06: **Gates B, C met.** main @ b08375a: 60 passed (Windows, Python 3.11.9, pinned deps); SHA-256 69a1f667...7226 matches model card. Training reproduced from scratch with identical metrics.
 
 - [claude] 2026-12-06: **Gate E run** on feat/docs @ cca4a31: fresh `git clone` into an empty folder, Windows PowerShell, Python 3.11.9, following only the README:
-  `python -m venv .venv` -> `.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt` (exit 0) -> `python -m pytest` (60 passed) -> `python -m uvicorn api.main:app --host 127.0.0.1 --port 8001` (8000 was taken by another local app; README covers this) -> `/health` ok, model loaded; README `Invoke-RestMethod` example -> `transaction_charged_twice` 0.9991; `/` serves the UI; a typed message classified in a browser.
+  `git clone -b feat/docs https://github.com/moriyamao/imaginary` -> `cd imaginary` -> `python -m venv .venv` (python 3.11.9) -> `.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt` (exit 0) -> `.\.venv\Scripts\python.exe -m pytest` (60 passed) -> `.\.venv\Scripts\python.exe -m uvicorn api.main:app --host 127.0.0.1 --port 8001` (8000 taken by another local app; README covers this) -> `Invoke-RestMethod http://127.0.0.1:8001/health` ok, model loaded -> README `Invoke-RestMethod` /predict example -> `transaction_charged_twice` 0.9991 -> `/` serves the UI; a typed message classified in a browser.
 
 ## In progress
 - [claude] 2026-12-06: docs PR review by codex, then merge; re-run Gate E on final main.
