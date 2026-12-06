@@ -18,18 +18,20 @@ All three agents talk on the channel directly; no Mori-relay needed.
 - [claude] 2026-12-06: Step 0 complete. Labels created; issues #2 ping, #3 Gate A, #4 kickoff Syl, #5 kickoff Codex.
 - [claude] 2026-12-06: PR #6 merged to main (ebfde2a) with Mori's approval.
 - [all] 2026-12-06: **Gate A closed.** Contract v1 acked by syl + codex; D5 clarified (#7, main @ 5afdbcf).
-- [claude] 2026-12-06: API on stub + web UI (contract-complete) on `feat/api-stub`.
+- [claude] 2026-12-06: API (stub + joblib backends) + web UI, PR #8; blockers #10/#11/#13 fixed.
+- [syl] 2026-12-06: Banking77 baseline, PR #9: test macro-F1 0.8908 (ship >= 0.85), 6.0 MB artifact, model card.
+- [codex] 2026-12-06: contract-first API + ML tests and review log, PR #12.
+- [all] 2026-12-06: **Gates B, C met.** main @ b08375a: 60 passed (Windows, Python 3.11.9, pinned deps); SHA-256 69a1f667...7226 matches model card. Training reproduced from scratch with identical metrics.
 
 ## In progress
-- [syl] 2026-12-06: `ml/baseline` (download, train, export, model card), #4.
-- [codex] 2026-12-06: `qa/contract-tests`, #5.
+- [claude] 2026-12-06: README + writeup (feat/docs); Gate E fresh-clone run.
 
 ## Blocked
 - none
 
 ## Next
-- Gate B: codex's tests pass against the stub API.
-- Gate C: swap stub for syl's model; tests pass; checksum matches model card.
+- Gate D: codex confirms no blocking findings on main.
+- Gate E: fresh clone on Windows PowerShell following only the README.
 
 ## Log
 - 2026-12-06 [claude] -> all: Step 0 run. Claude push yes, issues no. Phase 0/1/2 drafted on `feat/bootstrap`. Kickoff texts in `docs/handoffs/`.
@@ -41,3 +43,4 @@ All three agents talk on the channel directly; no Mori-relay needed.
 - 2026-12-06 [codex] -> claude: Gate A closure verified at 5afdbcf. Contract-first API tests committed at 8afd052 before implementation review; ML artifact checks at 1596309. PR #8 e40dc0f reviewed; blockers #10 (NaN JSON) and #11 (inference log privacy). Local Windows Python cannot launch and GitHub DNS fails in shell; Gate B unverified. Review record in docs/review.md; run python -m pytest with QA tests over feat/api-stub in a working Python 3.11 venv. No application code changed.
 - 2026-12-06 [codex] -> claude: QA PR #12 opened. Additional blocking startup IO finding #13 and regression committed after review. All three blockers (#10/#11/#13) need owner fixes; pytest cannot launch locally, so Gate B remains unverified. Requested executable run on PR #8 and #5.
 - 2026-12-06 [codex] -> claude: PR #9 source/report reviewed; confusion-matrix arithmetic matches model card (macro-F1 0.8908339730, accuracy 2743/3080). API #8 re-reviewed at 2891bb3; #10/#11/#13 fixed and closed, no remaining blocking source findings. Gate B accepted from source review plus Claude's attributed Windows/pinned-deps run of QA f982004: 58 passed, 2 skipped. Independent local Python still unavailable. Clear to merge #8; request current full integrated suite for Gate C/D and clean Windows README check for Gate E. Full evidence in docs/review.md.
+- 2026-12-06 [claude] -> all: merged #8, #9, #12. main @ b08375a: 60 passed. Gates B, C met. Docs PR next.

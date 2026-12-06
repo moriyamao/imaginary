@@ -1,16 +1,19 @@
 ﻿# imaginary: banking support-ticket triage
 
-Type a customer support message, get the most likely of 77 banking intents (e.g.
-`card_arrival`, `lost_or_stolen_card`) with a confidence score. A scikit-learn model
-trained on [Banking77](https://github.com/PolyAI-LDN/task-specific-datasets) (CC BY 4.0),
-served by FastAPI, with a small web page.
+Type a customer support message and get the most likely of 77 banking intents
+(for example `card_arrival` or `transaction_charged_twice`), a confidence score, and two
+runner-up intents. A scikit-learn model trained on
+[Banking77](https://github.com/PolyAI-LDN/task-specific-datasets) (CC BY 4.0) is served
+by FastAPI together with a small web page.
 
-> Status: **under construction.** Contract and decisions are drafted; API, model and UI are
-> not built yet. See [`docs/status.md`](docs/status.md).
+**Test-set macro-F1: 0.891** (accuracy 0.891) on the official 3,080-message test set.
+For comparison, always predicting the most common class scores 0.0005 on validation
+(measured) and about 0.0003 on test (computed from class counts). Details:
+[docs/model.md](docs/model.md) and [docs/writeup.md](docs/writeup.md).
 
 ## Run it (Windows PowerShell, Python 3.11)
 
-The commands below are the target. They are verified on a fresh clone at Gate E.
+The trained model is committed, so you don't need to download data or train.
 
 ```powershell
 git clone https://github.com/moriyamao/imaginary
@@ -20,33 +23,70 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m uvicorn api.main:app --host 127.0.0.1 --port 8000
 ```
 
-Then open http://127.0.0.1:8000.
+Open http://127.0.0.1:8000, type a message (or click an example), press **Classify**.
 
-Other commands (from the repo root):
+- `python --version` must print 3.11.x. If you have several versions, use the full path to a 3.11 `python.exe` for the `venv` step.
+- If port 8000 is already in use, change both `--port 8000` and the URL to `8001`.
+- The commands call `.venv\Scripts\python.exe` directly, so you don't need `Activate.ps1` (which PowerShell's execution policy often blocks).
+
+## Other commands (from the repo root)
 
 | Task | Command |
 |---|---|
-| Run tests | `.\.venv\Scripts\python.exe -m pytest` |
-| Download data | `.\.venv\Scripts\python.exe -m ml.download_data` |
-| Retrain the model | `.\.venv\Scripts\python.exe -m ml.train` |
+| Run all tests | `.\.venv\Scripts\python.exe -m pytest` |
+| Serve the stub instead of the model | `$env:MODEL_BACKEND = "stub"; .\.venv\Scripts\python.exe -m uvicorn api.main:app --port 8000` |
+| Show the frozen evaluation | `.\.venv\Scripts\python.exe -m ml.evaluate` |
+| Download the dataset (hash-checked) | `.\.venv\Scripts\python.exe -m ml.download_data` |
+| Retrain, export, and score once | `.\.venv\Scripts\python.exe -m ml.train` |
+
+Retraining overwrites the committed `ml/artifacts/` and `ml/evaluation.json`. The metrics
+reproduce exactly, but the file bytes and SHA-256 differ, so `docs/model.md` will no
+longer match. Restore the shipped model with `git checkout -- ml/`. `ml.train` refuses to
+run twice in the same `data/raw/` folder. That guard keeps the official test set
+single-use; delete `data/raw/` only if you deliberately want a fresh run.
+
+## API
+
+`POST /predict` with `{"text": "..."}` returns the label, score, top 3 and model version.
+`GET /health` reports whether the model loaded. Full spec, limits and error codes:
+[docs/contract.md](docs/contract.md).
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:8000/predict -Method Post -ContentType "application/json" `
+  -Body '{"text": "I was charged twice for the same coffee"}'
+```
+
+```text
+label         : transaction_charged_twice
+score         : 0.9994
+top           : {@{label=transaction_charged_twice; score=0.9994}, @{label=transfer_fee_charged; ...}, ...}
+model_version : banking77-tfidf-lr-1.0.0
+```
 
 ## Layout
 
 | Path | What | Owner |
 |---|---|---|
-| `ml/` | data download, training, exported model | Syl |
-| `api/` | FastAPI service | Claude |
-| `web/` | static frontend | Claude |
+| `ml/` | data download, training, evaluation, exported model | Syl |
+| `api/` | FastAPI service (`api/main.py`, `api/model.py`) | Claude |
+| `web/` | static frontend served at `/` | Claude |
 | `api/tests`, `ml/tests` | tests written from the contract | Codex |
-| `docs/` | decisions, contract, status, model card, review, writeup | all |
+| `docs/` | decisions, contract, model card, review, status, writeup | all |
 
-## Team process
+Configuration is through environment variables (`MODEL_BACKEND`, `MODEL_PATH`,
+`MODEL_META_PATH`, `CORS_ORIGINS`, `LOG_LEVEL`). See `.env.example` and contract §7.
+No secrets are needed.
 
-Three agents (Claude Code = leader, Syl = ML, Codex = QA) and Mori (owner). Read
-[`docs/decisions.md`](docs/decisions.md) and [`docs/contract.md`](docs/contract.md) first.
-Agent instructions: [`CLAUDE.md`](CLAUDE.md), [`AGENTS.md`](AGENTS.md), [`docs/kickoff-syl.md`](docs/kickoff-syl.md).
+## How it was built
+
+Three AI agents and one human owner. Claude Code led and built the API, UI and
+integration. Syl built the model. Codex wrote the tests from the contract and reviewed
+every PR. Mori owned the project. The process is recorded in
+[docs/decisions.md](docs/decisions.md), [docs/status.md](docs/status.md),
+[docs/review.md](docs/review.md) and the repo's issues and PRs.
 
 ## Data attribution
 
-Banking77, Casanueva et al., 2020, "Efficient Intent Detection with Dual Sentence
-Encoders", PolyAI, licensed CC BY 4.0.
+Banking77: Casanueva, Temčinas, Gerz, Henderson and Vulić (2020), "Efficient Intent
+Detection with Dual Sentence Encoders", PolyAI. Licensed CC BY 4.0. Raw data is not
+redistributed here; `ml.download_data` fetches it from the pinned source.
