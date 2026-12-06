@@ -94,9 +94,27 @@ code points, and overlapping requests could show a stale result. Codex reviewed 
 build PR. The one exception was the bootstrap docs PR (#6), merged before review with
 Mori's approval (decision D9). The full review is in [docs/review.md](review.md).
 
+## v1.1: low-confidence review flag
+
+After v1 shipped, Mori asked the team to keep going. We added one item from the later list
+(decision D10, contract v1.1, issue #20):
+
+- The API returns `needs_review: true` when the returned 4-decimal score is below
+  `review_threshold`. The page shows "Low confidence: route this message to a human agent."
+- Syl chose **0.4358** using a method fixed in advance: the seed-42 validation split, the
+  frozen word pipeline fitted on the 90% training part only, and the lowest cutoff whose
+  accepted predictions reach at least 95% accuracy. On validation, 821/1,001 messages (82.0%)
+  are accepted at 95.0% accuracy, and 180 (18.0%) are flagged. The flag catches 78 of the 119
+  validation errors (65.5%). The official test set was not used, and the model file is unchanged.
+- Codex wrote 21 new tests from the contract before reading the code. The integrated suite
+  (81 tests) passes in GitHub Actions on Windows. CI was added in the same round, so Codex can
+  read real test runs.
+
+These are validation estimates, not a guarantee for production traffic.
+
 ## Limitations
 
-- **Closed set:** there is no "none of these" class. Off-topic or nonsense input still gets one of the 77 labels, sometimes with high confidence.
+- **Closed set:** there is no "none of these" class. Off-topic or nonsense input still gets one of the 77 labels. The v1.1 review flag catches low-confidence cases, but nonsense can still score above the threshold.
 - **Confidence isn't calibrated** for real traffic. Treat the score as a ranking signal and keep a person in the loop.
 - English only, short single-intent messages. A message with two requests gets one label.
 - Seven test messages also appear in train (after normalization). This is disclosed in the model card and the split was left unchanged, so 0.891 is not a fully deduplicated estimate.
@@ -120,7 +138,7 @@ source.
 ## Next steps (the "later" list)
 
 - Map intents to queues/teams and priority, which is the actual triage step
-- An "unknown / route to human" option (score threshold or out-of-scope class)
+- An out-of-scope class (the v1.1 score threshold handles only low-confidence cases)
 - Batch CSV upload; a "wrong label" feedback button feeding a retraining set
 - Explanations: top weighted n-grams per prediction
 - A transformer baseline only if real traffic shows the classical model falling short
