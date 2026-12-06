@@ -6,13 +6,15 @@ Run from repository root: python -m pytest
 """
 import hashlib
 import json
+import logging
 from pathlib import Path
 
 import joblib
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient
-from sklearn.base import BaseEstimator
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -27,25 +29,44 @@ STUB = {
     "model_version": "stub-0",
     "needs_review": False,
     "queue": "cards",
+    "evidence": ["card", "arrived"],
 }
 
 
-class ContractClassifier(BaseEstimator):
+class ContractClassifier(LogisticRegression):
     """Controlled test double behind the documented sklearn pipeline format."""
     seen = []
 
     def __init__(self, labels=None, fail=False):
+        super().__init__()
         self.labels = labels
         self.fail = fail
         self.classes_ = np.array(LABELS if labels is None else labels)
+        self.coef_ = np.zeros((len(self.classes_), 4))
+        self.intercept_ = np.zeros(len(self.classes_))
+        self.n_features_in_ = 4
 
     def predict_proba(self, texts):
-        type(self).seen.extend(texts)
         if self.fail:
-            raise RuntimeError("inference failure: " + texts[0])
-        scores = np.zeros((len(texts), len(self.classes_)))
+            raise RuntimeError("inference failure: " + ContractClassifier.seen[-1])
+        scores = np.zeros((texts.shape[0], len(self.classes_)))
         scores[:, :3] = [0.612345, 0.287655, 0.1]
         return scores
+
+
+class RecordingVectorizer(TfidfVectorizer):
+    """Record raw input at the preprocessing boundary, before normalization."""
+    def transform(self, raw_documents):
+        ContractClassifier.seen.extend(raw_documents)
+        return super().transform(raw_documents)
+
+
+def controlled_pipeline(classifier):
+    # v1.3 explanations require a real fitted analyzer and coefficient matrix.
+    vectorizer = RecordingVectorizer(vocabulary=["alpha", "beta", "gamma", "delta"],
+                                     use_idf=False, norm=None)
+    vectorizer.fit(["alpha beta gamma delta"])
+    return Pipeline([("tfidf", vectorizer), ("lr", classifier)])
 
 
 def factory(**kwargs):
@@ -76,12 +97,16 @@ def assert_error(response, status, code, private_text=None):
 def assert_prediction(response, version):
     assert response.status_code == 200, response.text
     body = response.json()
-    assert set(body) == {"label", "score", "top", "model_version", "needs_review", "queue"}
+    assert set(body) == {"label", "score", "top", "model_version", "needs_review", "queue", "evidence"}
     assert body["model_version"] == version
     assert type(body["needs_review"]) is bool
     assert body["label"] in LABELS
     assert type(body["queue"]) is str
     assert body["queue"] == routing_contract()["routes"][body["label"]]
+    assert type(body["evidence"]) is list
+    assert 0 <= len(body["evidence"]) <= 3
+    assert all(type(term) is str and term for term in body["evidence"])
+    assert len(set(body["evidence"])) == len(body["evidence"])
     assert len(body["top"]) == 3
     for item in body["top"]:
         assert set(item) == {"label", "score"}
@@ -99,7 +124,7 @@ def assert_prediction(response, version):
 def artifact(tmp_path, *, labels=None, fail=False):
     model = tmp_path / "model.joblib"
     meta = tmp_path / "model_meta.json"
-    joblib.dump(Pipeline([("classifier", ContractClassifier(labels, fail))]), model)
+    joblib.dump(controlled_pipeline(ContractClassifier(labels, fail)), model)
     metadata = {
         "model_version": "qa-controlled-1",
         "sha256": hashlib.sha256(model.read_bytes()).hexdigest(),
@@ -263,7 +288,9 @@ def test_real_pipeline_raw_text_version_and_rounding(tmp_path):
         }
         body = assert_prediction(loaded.post("/predict", json={"text": raw}), "qa-controlled-1")
         assert body["score"] == 0.6123
-        assert ContractClassifier.seen == [raw]
+        # Prediction and explanation may each transform; every call receives raw text.
+        assert ContractClassifier.seen
+        assert all(value == raw for value in ContractClassifier.seen)
         assert loaded.post("/predict", json={"text": raw}).json() == body
         # Loaded once: disk damage after startup must not invalidate in-memory model.
         model.write_bytes(b"changed after startup")
@@ -411,7 +438,7 @@ class RoutingClassifier(ContractClassifier):
 
     def predict_proba(self, texts):
         i = LABELS.index(self.target_label)
-        scores = np.zeros((len(texts), len(LABELS)))
+        scores = np.zeros((texts.shape[0], len(LABELS)))
         scores[:, i] = 0.6
         scores[:, (i + 1) % len(LABELS)] = 0.3
         scores[:, (i + 2) % len(LABELS)] = 0.1
@@ -422,7 +449,7 @@ class RoutingClassifier(ContractClassifier):
 @pytest.mark.parametrize("threshold,review", [(0.5, False), (0.7, True)])
 def test_v12_queue_for_every_top_label_independent_of_review(tmp_path, label, threshold, review):
     model, meta = artifact(tmp_path)
-    joblib.dump(Pipeline([("classifier", RoutingClassifier(label))]), model)
+    joblib.dump(controlled_pipeline(RoutingClassifier(label)), model)
     metadata = json.loads(meta.read_text(encoding="utf-8"))
     metadata["sha256"] = hashlib.sha256(model.read_bytes()).hexdigest()
     metadata["review_threshold"] = threshold
@@ -439,3 +466,65 @@ def test_v12_queue_for_every_top_label_independent_of_review(tmp_path, label, th
         ]
         assert body["needs_review"] is review
         assert body["queue"] == routing_contract()["routes"][label]
+
+
+# v1.3: binding-text PR #36; authored BEFORE opening ML #35 or API/UI source.
+def explanation_artifact(tmp_path, *, threshold=0.1, bad_shape=False):
+    model, meta = artifact(tmp_path)
+    vectorizer = TfidfVectorizer(vocabulary=["alpha", "beta", "gamma", "delta"],
+                                use_idf=False, norm=None, ngram_range=(1, 2))
+    vectorizer.fit(["alpha beta gamma delta"])
+    classifier = LogisticRegression()
+    classifier.classes_ = np.array(LABELS)
+    classifier.coef_ = np.zeros((77, 4))
+    classifier.coef_[LABELS.index("card_arrival")] = [1, 2, 2, -1]
+    classifier.intercept_ = np.zeros(77)
+    classifier.intercept_[LABELS.index("card_arrival")] = 8
+    classifier.n_features_in_ = 4
+    if bad_shape:
+        # Keep predict_proba valid so the shape error is isolated to explanation.
+        classifier = ContractClassifier()
+        classifier.coef_ = np.zeros((77, 3))
+    joblib.dump(Pipeline([("tfidf", vectorizer), ("lr", classifier)]), model)
+    metadata = json.loads(meta.read_text(encoding="utf-8"))
+    metadata["sha256"] = hashlib.sha256(model.read_bytes()).hexdigest()
+    metadata["review_threshold"] = threshold
+    meta.write_text(json.dumps(metadata), encoding="utf-8")
+    return model, meta
+
+
+@pytest.mark.parametrize("threshold,review", [(0.1, False), (0.99999999, True)])
+def test_v13_api_returns_top_label_evidence_independent_of_review(tmp_path, caplog,
+                                                                 threshold, review):
+    model, meta = explanation_artifact(tmp_path, threshold=threshold)
+    caplog.set_level(logging.INFO)
+    raw = "ALPHA, BETA; GAMMA DELTA"
+    with real_client(model, meta) as loaded:
+        first = assert_prediction(loaded.post("/predict", json={"text": raw}),
+                                  "qa-controlled-1")
+        assert first["label"] == "card_arrival"
+        assert first["evidence"] == ["beta", "gamma", "alpha"]
+        assert first["needs_review"] is review
+        assert first["queue"] == "cards"
+        assert loaded.post("/predict", json={"text": raw}).json() == first
+    assert raw not in caplog.text
+    assert all(term not in caplog.text for term in first["evidence"])
+
+
+def test_v13_api_oov_has_empty_evidence(tmp_path):
+    model, meta = explanation_artifact(tmp_path)
+    with real_client(model, meta) as loaded:
+        body = assert_prediction(loaded.post("/predict", json={"text": "unseenword"}),
+                                 "qa-controlled-1")
+        assert body["evidence"] == []
+
+
+def test_v13_coefficient_mismatch_safe_internal_error(tmp_path, caplog):
+    model, meta = explanation_artifact(tmp_path, bad_shape=True)
+    caplog.set_level(logging.INFO)
+    sentinel = "QA_PRIVATE_EXPLANATION_731e"
+    with real_client(model, meta) as loaded:
+        assert loaded.get("/health").json()["model_loaded"] is True
+        assert_error(loaded.post("/predict", json={"text": sentinel}),
+                     500, "internal_error", sentinel)
+    assert sentinel not in caplog.text
