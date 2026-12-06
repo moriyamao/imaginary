@@ -55,11 +55,16 @@ the method in `docs/model.md`. Restoring the shipped files avoids this.
 ## API
 
 `POST /predict` with `{"text": "..."}` returns the label, score, top 3, model version,
-`needs_review`, and `queue`. `needs_review` is `true` when the score is below the review threshold
+`needs_review`, `queue`, and `evidence`. `needs_review` is `true` when the score is below the review threshold
 (0.4358, chosen on validation data). The page then shows a "route to a human" banner.
 `queue` names the team for the predicted intent: one of 8 queues in
 [docs/routing.json](docs/routing.json), for example `cards` or `security`. It's advisory: for
 flagged messages human review takes precedence, and the queue stays a muted suggestion.
+`evidence` lists up to 3 normalized word features (lowercased words or word pairs) from the
+message that most supported the label, computed from the model's own weights. It can be empty.
+The page shows them as "Why: ..." and highlights them where they actually appear in the message;
+normalized pairs may not match a span exactly. They show what pushed toward this label, not why
+it beat the runners-up. (The test stub returns a fixed list instead.)
 `GET /health` reports whether the model loaded. Full spec, limits and error codes:
 [docs/contract.md](docs/contract.md).
 
@@ -75,6 +80,7 @@ top           : {@{label=transaction_charged_twice; score=0.9991}, @{label=trans
 model_version : banking77-tfidf-lr-1.0.0
 needs_review  : False
 queue         : card_payments
+evidence      : {twice, charged twice, same}
 ```
 
 ## Layout
