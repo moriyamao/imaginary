@@ -287,7 +287,9 @@ def test_real_pipeline_raw_text_version_and_rounding(tmp_path):
         }
         body = assert_prediction(loaded.post("/predict", json={"text": raw}), "qa-controlled-1")
         assert body["score"] == 0.6123
-        assert ContractClassifier.seen == [raw]
+        # Prediction and explanation may each transform; every call receives raw text.
+        assert ContractClassifier.seen
+        assert all(value == raw for value in ContractClassifier.seen)
         assert loaded.post("/predict", json={"text": raw}).json() == body
         # Loaded once: disk damage after startup must not invalidate in-memory model.
         model.write_bytes(b"changed after startup")
