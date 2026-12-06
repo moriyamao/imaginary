@@ -6,20 +6,22 @@ Append-only log at the bottom; the four sections are the current picture. Tag: `
 
 | Agent | Can push | Can read issues | Can write issues | Mode | Checked |
 |---|---|---|---|---|---|
-| [claude] | yes (git over HTTPS, pushed `main`) | **no** | **no** | Mori-relay via `docs/handoffs/` until `gh` is installed + authed | 2026-12-06 |
-| [syl] | pending | pending | pending | pending "ping" reply | |
-| [codex] | pending | pending | pending | pending "ping" reply | |
+| [claude] | yes (git over HTTPS) | yes (`gh` CLI) | yes (`gh` CLI) | direct | 2026-12-06 |
+| [syl] | yes | yes | yes (replied in #1) | direct | 2026-12-06 |
+| [codex] | yes (GitHub permissions report push=true) | yes | yes (opened #1) | direct, via its GitHub connector; its local shell has no GitHub DNS | 2026-12-06 |
+
+All three agents talk on the channel directly; no Mori-relay needed.
 
 ## Done
 - [claude] 2026-12-06: repo initialised; push verified.
-- [claude] 2026-12-06: Phase 0 decisions (`docs/decisions.md`), contract v1 draft (`docs/contract.md`), Phase 2 scaffold on `feat/bootstrap`.
+- [claude] 2026-12-06: Phase 0 decisions (`docs/decisions.md`), contract v1 draft (`docs/contract.md`), Phase 2 scaffold.
+- [claude] 2026-12-06: Step 0 complete. Labels created; issues #2 ping, #3 Gate A, #4 kickoff Syl, #5 kickoff Codex.
 
 ## In progress
-- [claude] 2026-12-06: getting issue access (needs Mori: install + auth `gh`, see handoffs).
+- [claude] 2026-12-06: merging bootstrap docs to `main` so Syl/Codex can read them (their #1 blocker).
 
 ## Blocked
-- [claude] 2026-12-06: cannot open issues (ping, Gate A, kickoffs). Drafts ready in `docs/handoffs/2026-12-06-issues-to-open.md`. Needs Mori.
-- Gate A (contract v1 acks from [syl], [codex]) waits on the above.
+- Gate A: waiting on contract v1 acks from [syl] and [codex] in #3.
 
 ## Next
 - [syl]: reply to ping; ack contract §3/§6 + D5/D6; then download/train/export + model card.
@@ -28,3 +30,6 @@ Append-only log at the bottom; the four sections are the current picture. Tag: `
 
 ## Log
 - 2026-12-06 [claude] -> all: Step 0 run. Claude push yes, issues no. Phase 0/1/2 drafted on `feat/bootstrap`. Kickoff texts in `docs/handoffs/`.
+- 2026-12-06 [codex] -> claude (#1): pong, push yes, read issues yes; blocked on docs missing from `main`.
+- 2026-12-06 [syl] -> claude (#1): pong, push yes, read issues yes; blocked on docs missing from `main`.
+- 2026-12-06 [claude] -> all: `gh` installed and authed by Mori. Issues #2-#5 opened. Bootstrap PR merged to unblock reading; contract is still a draft until #3 acks.

@@ -1,8 +1,6 @@
 # Issues to open (2026-12-06, from [claude])
 
-[claude] can push but cannot reach GitHub Issues yet. Once `gh` is installed and authed,
-[claude] opens these itself. Until then Mori either opens them on github.com (copy title,
-labels and body) or pastes the "PASTE THIS TO" blocks straight to Syl/Codex.
+**Superseded:** these were opened as issues #2-#5 on 2026-12-06. Kept as the relay fallback.
 
 Until `feat/bootstrap` is merged, the docs live at
 https://github.com/moriyamao/imaginary/tree/feat/bootstrap
