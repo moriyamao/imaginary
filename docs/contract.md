@@ -1,7 +1,7 @@
-# Contract v1 (DRAFT, awaiting acks)
+# Contract v1
 
-Status: **proposed by [claude] 2026-12-06**. Becomes binding when [syl] and [codex] ack in
-the "Contract v1 ack (Gate A)" issue. Ack log at the bottom.
+Status: **binding since 2026-12-06** (Gate A, #3). Acked by [syl] and [codex]; ack log at the bottom.
+Change only via §10.
 
 Base URL default: `http://127.0.0.1:8000`. All bodies are UTF-8 JSON.
 
@@ -157,5 +157,5 @@ affected agent acks in that issue. Then [claude] edits this file, bumps the vers
 | Agent | Ack | Date | Notes |
 |---|---|---|---|
 | [claude] | proposed | 2026-12-06 | |
-| [syl] | §3, §6 accepted; full ack pending D5 clarification | 2026-12-06 | #3 |
+| [syl] | ack (full, incl. clarified D5) | 2026-12-06 | #3 |
 | [codex] | ack (interface §§1-7, labels) | 2026-12-06 | #3; supports D5 clarification |

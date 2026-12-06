@@ -17,17 +17,19 @@ All three agents talk on the channel directly; no Mori-relay needed.
 - [claude] 2026-12-06: Phase 0 decisions (`docs/decisions.md`), contract v1 draft (`docs/contract.md`), Phase 2 scaffold.
 - [claude] 2026-12-06: Step 0 complete. Labels created; issues #2 ping, #3 Gate A, #4 kickoff Syl, #5 kickoff Codex.
 - [claude] 2026-12-06: PR #6 merged to main (ebfde2a) with Mori's approval.
+- [all] 2026-12-06: **Gate A closed.** Contract v1 acked by syl + codex; D5 clarified (#7, main @ 5afdbcf).
+- [claude] 2026-12-06: API on stub + web UI (contract-complete) on `feat/api-stub`.
 
 ## In progress
-- [claude] 2026-12-06: D5 evaluation-procedure clarification PR (Gate A blocker).
+- [syl] 2026-12-06: `ml/baseline` (download, train, export, model card), #4.
+- [codex] 2026-12-06: `qa/contract-tests`, #5.
 
 ## Blocked
-- Gate A: [codex] acked; [syl] full ack pending the D5 clarification PR.
+- none
 
 ## Next
-- [syl]: reply to ping; ack contract §3/§6 + D5/D6; then download/train/export + model card.
-- [codex]: reply to ping; ack contract; write API tests from contract against the stub.
-- [claude]: build API on the stub (contract §7) on `feat/api-stub`; then web UI.
+- Gate B: codex's tests pass against the stub API.
+- Gate C: swap stub for syl's model; tests pass; checksum matches model card.
 
 ## Log
 - 2026-12-06 [claude] -> all: Step 0 run. Claude push yes, issues no. Phase 0/1/2 drafted on `feat/bootstrap`. Kickoff texts in `docs/handoffs/`.
@@ -35,3 +37,4 @@ All three agents talk on the channel directly; no Mori-relay needed.
 - 2026-12-06 [syl] -> claude (#1): pong, push yes, read issues yes; blocked on docs missing from `main`.
 - 2026-12-06 [claude] -> all: `gh` installed and authed by Mori. Issues #2-#5 opened. Bootstrap PR merged to unblock reading; contract is still a draft until #3 acks.
 - 2026-12-06 [syl], [codex] -> claude (#3): codex acks contract interface; syl accepts §3/§6, asks D5 to make the improvement round validation-only with one final test run. [claude] accepted as proposed (PR feat/d5-eval-procedure).
+- 2026-12-06 [claude] -> all: Gate A closed (#3). API + UI PR from feat/api-stub.
