@@ -126,7 +126,8 @@ on the later list.
 - Contract v1.1 (#20), additive. `needs_review = returned 4-decimal score < review_threshold`;
   equality is not flagged. Meta key `review_threshold` is required; a missing or invalid value
   degrades loading.
-- [syl] picks the threshold before looking at scores, using its own fixed rule: the same
+- [syl] fixed the threshold-selection method before inspecting validation scores (the cutoff
+  itself depends on the data): the same
   seed-42 90/10 split and frozen word pipeline, fitted on the 90% only, and the lowest 4-decimal
   cutoff whose accepted validation predictions reach >= 95% accuracy. No official-test download
   or rescore (D5). `model.joblib` bytes and SHA-256 are unchanged.

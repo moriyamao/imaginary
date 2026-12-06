@@ -114,9 +114,9 @@ Owned by [syl]. Files:
 
 Extra keys (metrics, trained_at, ...) are allowed and ignored by the API.
 
-**Loading (API):** once, at startup. Steps: read meta -> compare SHA-256 of the joblib file
-with `sha256` -> `joblib.load` -> check `labels` and `classes_` both equal §3 -> check
-`review_threshold` (v1.1). Any failure (file missing, hash mismatch, unpickling error, label
+**Loading (API):** once, at startup. Steps: read meta -> check `review_threshold` (v1.1) ->
+compare SHA-256 of the joblib file with `sha256` -> `joblib.load` -> check `labels` and
+`classes_` both equal §3. Any failure (file missing, hash mismatch, unpickling error, label
 mismatch, missing or invalid `review_threshold`) is logged (path and reason
 only), the server **still starts**, `/health` reports `model_loaded: false`, and
 `/predict` returns 503 `model_not_loaded`. No retry or hot reload in v1.
