@@ -1,0 +1,280 @@
+"""Contract v1 black-box tests, authored before reading API implementation.
+
+Only documented create_app arguments and HTTP behavior are used. Synthetic joblib
+pipelines exercise load failures and inference faults without the ML deliverable.
+Run from repository root: python -m pytest
+"""
+import hashlib
+import json
+from pathlib import Path
+
+import joblib
+import numpy as np
+import pytest
+from fastapi.testclient import TestClient
+from sklearn.base import BaseEstimator
+from sklearn.pipeline import Pipeline
+
+ROOT = Path(__file__).resolve().parents[2]
+LABELS = json.loads((ROOT / "docs/contract-labels.json").read_text(encoding="utf-8"))
+STUB = {
+    "label": "card_arrival", "score": 0.6,
+    "top": [
+        {"label": "card_arrival", "score": 0.6},
+        {"label": "card_delivery_estimate", "score": 0.3},
+        {"label": "lost_or_stolen_card", "score": 0.1},
+    ],
+    "model_version": "stub-0",
+}
+
+
+class ContractClassifier(BaseEstimator):
+    """Controlled test double behind the documented sklearn pipeline format."""
+    seen = []
+
+    def __init__(self, labels=None, fail=False):
+        self.labels = labels
+        self.fail = fail
+        self.classes_ = np.array(LABELS if labels is None else labels)
+
+    def predict_proba(self, texts):
+        type(self).seen.extend(texts)
+        if self.fail:
+            raise RuntimeError("inference failure: " + texts[0])
+        scores = np.zeros((len(texts), len(self.classes_)))
+        scores[:, :3] = [0.612345, 0.287655, 0.1]
+        return scores
+
+
+def factory(**kwargs):
+    # Lazy import keeps test collection possible before the API slice is present.
+    from api.main import create_app
+    return create_app(**kwargs)
+
+
+@pytest.fixture
+def client():
+    with TestClient(factory(backend="stub"), raise_server_exceptions=False) as result:
+        yield result
+
+
+def assert_error(response, status, code, private_text=None):
+    assert response.status_code == status, response.text
+    assert response.headers["content-type"].startswith("application/json")
+    body = response.json()
+    assert set(body) == {"error"}
+    assert set(body["error"]) == {"code", "message"}
+    assert body["error"]["code"] == code
+    assert isinstance(body["error"]["message"], str)
+    assert body["error"]["message"].strip()
+    if private_text:
+        assert private_text not in response.text
+
+
+def assert_prediction(response, version):
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert set(body) == {"label", "score", "top", "model_version"}
+    assert body["model_version"] == version
+    assert body["label"] in LABELS
+    assert len(body["top"]) == 3
+    for item in body["top"]:
+        assert set(item) == {"label", "score"}
+        assert item["label"] in LABELS
+        assert type(item["score"]) in (int, float)
+        assert 0 <= item["score"] <= 1
+        assert item["score"] == round(item["score"], 4)
+    assert len({item["label"] for item in body["top"]}) == 3
+    scores = [item["score"] for item in body["top"]]
+    assert scores == sorted(scores, reverse=True)
+    assert body["top"][0] == {"label": body["label"], "score": body["score"]}
+    return body
+
+
+def artifact(tmp_path, *, labels=None, fail=False):
+    model = tmp_path / "model.joblib"
+    meta = tmp_path / "model_meta.json"
+    joblib.dump(Pipeline([("classifier", ContractClassifier(labels, fail))]), model)
+    metadata = {
+        "model_version": "qa-controlled-1",
+        "sha256": hashlib.sha256(model.read_bytes()).hexdigest(),
+        "labels": LABELS,
+        "sklearn_version": "1.5.2",
+        "extra_key": "allowed by contract",
+    }
+    meta.write_text(json.dumps(metadata), encoding="utf-8")
+    return model, meta
+
+
+def real_client(model, meta):
+    return TestClient(factory(backend="joblib", model_path=str(model),
+                              meta_path=str(meta)), raise_server_exceptions=False)
+
+
+def test_health_stub(client):
+    response = client.get("/health")
+    assert response.status_code == 200
+    assert response.json() == {
+        "status": "ok", "model_loaded": True, "model_version": "stub-0"
+    }
+
+
+@pytest.mark.parametrize("text", [
+    "My card has not arrived.", "  MiXeD CASE  ", "卡在哪里？",
+    "😀" * 1000, "x" * 1000, "x" + " " * 999,
+])
+def test_valid_input_and_exact_stub(client, text):
+    assert assert_prediction(client.post("/predict", json={"text": text}), "stub-0") == STUB
+
+
+def test_determinism(client):
+    first = client.post("/predict", json={"text": "Where is my card?"}).json()
+    assert all(client.post("/predict", json={"text": "Where is my card?"}).json()
+               == first for _ in range(5))
+
+
+@pytest.mark.parametrize("text", ["", " ", "\t\r\n", "\u2003\u3000", " " * 1001])
+def test_empty_precedes_length(client, text):
+    assert_error(client.post("/predict", json={"text": text}), 400, "empty_text")
+
+
+@pytest.mark.parametrize("text", ["x" * 1001, "😀" * 1001, " " + "x" * 1000])
+def test_raw_code_point_limit(client, text):
+    # ensure_ascii=False avoids crossing the independent body-byte limit.
+    response = client.post("/predict", content=json.dumps({"text": text}, ensure_ascii=False).encode(),
+                           headers={"Content-Type": "application/json"})
+    assert_error(response, 413, "text_too_long")
+
+
+@pytest.mark.parametrize("value", [{}, {"text": None}, {"text": 1}, {"text": 1.2},
+    {"text": True}, {"text": []}, {"text": {}}, {"text": "ok", "extra": 1},
+    [], None, "text", 7])
+def test_invalid_schema(client, value):
+    response = client.post("/predict", content=json.dumps(value),
+                           headers={"Content-Type": "application/json"})
+    assert_error(response, 422, "validation_error")
+
+
+@pytest.mark.parametrize("raw", [b"", b"{", b'{"text":}', b'{"text":"x"} trailing',
+    b'{"text":"\xff"}', b'{"text":"\xc0\xaf"}', b'{"text":NaN}'])
+def test_invalid_json_or_encoding(client, raw):
+    # NaN is not JSON even though Python's json decoder accepts it by default.
+    assert_error(client.post("/predict", content=raw,
+        headers={"Content-Type": "application/json"}), 400, "invalid_request")
+
+
+@pytest.mark.parametrize("content_type", [None, "text/plain", "application/x-www-form-urlencoded"])
+def test_wrong_media_type(client, content_type):
+    headers = {} if content_type is None else {"Content-Type": content_type}
+    assert_error(client.post("/predict", content=b'{"text":"ok"}', headers=headers),
+                 400, "invalid_request")
+
+
+@pytest.mark.parametrize("raw", [b'{"text":"\\ud800"}', b'{"text":"\\udfff"}'])
+def test_lone_surrogate(client, raw):
+    assert_error(client.post("/predict", content=raw,
+        headers={"Content-Type": "application/json"}), 400, "invalid_request")
+
+
+def test_validation_precedes_surrogate(client):
+    raw = b'{"text":"\\ud800","extra":true}'
+    assert_error(client.post("/predict", content=raw,
+        headers={"Content-Type": "application/json"}), 422, "validation_error")
+
+
+def test_body_boundary_and_priority(client):
+    raw = b'{"text":"ok"}'
+    at_limit = raw + b" " * (16384 - len(raw))
+    assert client.post("/predict", content=at_limit,
+        headers={"Content-Type": "application/json"}).json() == STUB
+    for body, headers in [
+        (at_limit + b" ", {"Content-Type": "application/json"}),
+        (b"\xff" * 16385, {"Content-Type": "text/plain"}),
+        ('😀'.encode() * 4097, {"Content-Type": "application/json"}),
+    ]:
+        assert_error(client.post("/predict", content=body, headers=headers),
+                     413, "payload_too_large")
+
+
+@pytest.mark.parametrize("method,path,status,code", [
+    ("get", "/does-not-exist", 404, "not_found"),
+    ("get", "/predict", 405, "method_not_allowed"),
+    ("post", "/health", 405, "method_not_allowed"),
+])
+def test_routing_errors(client, method, path, status, code):
+    assert_error(getattr(client, method)(path), status, code)
+
+
+def test_errors_do_not_echo_input(client, caplog):
+    sentinel = "QA_PRIVATE_SENTINEL_4f7c"
+    response = client.post("/predict", json={"text": sentinel, "extra": sentinel})
+    assert_error(response, 422, "validation_error", sentinel)
+    client.post("/predict", json={"text": sentinel})
+    assert sentinel not in caplog.text
+
+
+@pytest.mark.parametrize("fault", [
+    "missing_model", "missing_meta", "bad_meta", "hash_mismatch",
+    "corrupt_matching_hash", "meta_labels", "model_classes",
+])
+def test_load_failure_degrades_without_crash(tmp_path, fault):
+    model, meta = artifact(tmp_path, labels=list(reversed(LABELS))
+                           if fault == "model_classes" else None)
+    metadata = json.loads(meta.read_text())
+    if fault == "missing_model":
+        model.unlink()
+    elif fault == "missing_meta":
+        meta.unlink()
+    elif fault == "bad_meta":
+        meta.write_text("{", encoding="utf-8")
+    elif fault == "hash_mismatch":
+        metadata["sha256"] = "0" * 64
+    elif fault == "corrupt_matching_hash":
+        model.write_bytes(b"not a joblib artifact")
+        metadata["sha256"] = hashlib.sha256(model.read_bytes()).hexdigest()
+    elif fault == "meta_labels":
+        metadata["labels"] = list(reversed(LABELS))
+    if fault not in {"missing_meta", "bad_meta"}:
+        meta.write_text(json.dumps(metadata), encoding="utf-8")
+    with real_client(model, meta) as degraded:
+        health = degraded.get("/health")
+        assert health.status_code == 200
+        assert health.json() == {
+            "status": "degraded", "model_loaded": False, "model_version": None
+        }
+        assert_error(degraded.post("/predict", json={"text": "card"}), 503, "model_not_loaded")
+        assert_error(degraded.post("/predict", json={}), 422, "validation_error")
+        assert_error(degraded.post("/predict", json={"text": ""}), 400, "empty_text")
+
+
+def test_real_pipeline_raw_text_version_and_rounding(tmp_path):
+    model, meta = artifact(tmp_path)
+    ContractClassifier.seen.clear()
+    raw = "  MiXeD\t卡 😀  "
+    with real_client(model, meta) as loaded:
+        assert loaded.get("/health").json() == {
+            "status": "ok", "model_loaded": True, "model_version": "qa-controlled-1"
+        }
+        body = assert_prediction(loaded.post("/predict", json={"text": raw}), "qa-controlled-1")
+        assert body["score"] == 0.6123
+        assert ContractClassifier.seen == [raw]
+        assert loaded.post("/predict", json={"text": raw}).json() == body
+        # Loaded once: disk damage after startup must not invalidate in-memory model.
+        model.write_bytes(b"changed after startup")
+        assert loaded.post("/predict", json={"text": raw}).json() == body
+
+
+def test_internal_error_has_contract_shape(tmp_path, caplog):
+    model, meta = artifact(tmp_path, fail=True)
+    sentinel = "QA_PRIVATE_INFERENCE_591c"
+    with real_client(model, meta) as loaded:
+        assert_error(loaded.post("/predict", json={"text": sentinel}),
+                     500, "internal_error", sentinel)
+    assert sentinel not in caplog.text
+
+
+def test_explicit_backend_overrides_environment(monkeypatch, tmp_path):
+    monkeypatch.setenv("MODEL_BACKEND", "joblib")
+    monkeypatch.setenv("MODEL_PATH", str(tmp_path / "missing"))
+    with TestClient(factory(backend="stub")) as explicit:
+        assert explicit.get("/health").json()["model_version"] == "stub-0"
