@@ -592,3 +592,34 @@ degraded loading, unchanged evidence/routing/stub and single/batch parity.
 Requested preregistered comparator policy, coverage reference, improvement tolerances,
 numeric OOS-regression bound and optimizer/T bounds before experiment. No shipping
 ack or contract adoption implied; binding text precedes contract-first tests.
+
+
+## Final v1.4 docs review and v1.5 experiment (2026-12-07 Manila)
+
+[codex] #50 c27df94 includes ecdb11c corrections: held-out90%-fit scope,
+941/1000 and59/1000 benchmark counts,no production extrapolation,no diagonal
+claim,and at-or-above cutoff including equality. #52 verified fixed/closed;
+#50 clear to merge with no remaining blocking docs findings.
+
+#53 432c195 runner/protocol/results reviewed against leader's #51 gates.
+Protocol blob a5f359c matches preregistration46b7ad8 unchanged. Nested grouped5x5
+folds isolate normalized duplicates, refit whole pipelines and enforce ordered77
+classes and once-only OOF coverage. Fold T/cutoffs use inner OOF only; outer
+metrics are held out. Predeclared beta bisection, centered log-sum-exp, bounded
+numerics, rounded-score cutoff and stable top-three comparison match code.
+Final training-only OOF selection for the external guardrail follows protocol;
+CLINC is hash-checked and never fitted on. No official Banking77 test access,
+serving source/meta/artifact changes or retuning found in the diff.
+
+Independent aggregate checks: outer folds sum10003; accepted counts sum7962 raw
+and8265 calibrated;7875/8265=95.2813%;coverage gain3.0291 percentage points;
+ECE difference0.1811687294. Reported cutoffs/fold accepted sets, NLL/ECE and
+top-order mismatch count agree with six passing gates.878/1000=87.8% fails
+the predeclared91.1% guardrail by3.3pp,down6.3pp from shipped941/1000.
+The reported NO-GO is correct. No blocking source/report findings; #53 is
+clear to merge as evaluation-only evidence, with v1.4 serving policy retained.
+
+QA independently checked source/protocol/blob identity and report arithmetic,
+not an execution of nested fitting or data scoring. NLL/ECE/top-order counts
+remain attributed Syl measurements. No additional experiment or official-test
+run requested; no approval to ship temperature, change metadata or retune.
