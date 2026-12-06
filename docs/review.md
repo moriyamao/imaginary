@@ -1,0 +1,102 @@
+# Independent QA review
+
+## Scope and evidence
+
+[codex] 2026-12-06. API tests were committed from contract v1 at
+`8afd052` **before** PR #8 or any API implementation was opened.
+ML artifact checks followed at `1596309`. Tests use only the documented
+`api.main.create_app` hook, HTTP behavior, and contract artifact format.
+
+Reviewed PR #8 at `e40dc0f5ff9350356ad50baa717634bc07e41233`.
+No application source was changed. Runtime, dependency lists, README, and web
+sources were inspected; no hardcoded secrets found in the reviewed files.
+ML training, data leakage, and metric claims cannot yet be reviewed without Syl's PR.
+
+## Blocking findings: PR #8
+
+### B1. Non-standard JSON constants use the wrong error response (#10)
+
+- File: `api/main.py`, JSON parsing and validation (lines 85–90).
+- Problem: Python's default JSON decoder accepts NaN and Infinity. These invalid
+  JSON bodies reach schema validation, returning 422 `validation_error`;
+  contract §4 requires 400 `invalid_request`.
+- Reproduce: send raw `{"text":NaN}` with Content-Type application/json to /predict.
+  Regression: `api/tests/test_contract.py::test_invalid_json_or_encoding`.
+- Fix direction: reject non-standard constants while parsing, preserving the
+  contract's first-failure order.
+- Evidence: source-confirmed; pytest execution blocked, no claimed runtime result.
+- Tracking: https://github.com/moriyamao/imaginary/issues/10
+
+### B2. Inference tracebacks can contain customer text (#11)
+
+- File: `api/main.py`, prediction exception handler (lines 108–111).
+- Problem: `log.exception` includes the backend exception message. A backend can
+  raise an exception containing its input; this violates contract §9 even though
+  the log prefix itself contains only the text length.
+- Reproduce: `test_internal_error_has_contract_shape` uses a synthetic valid
+  sklearn pipeline whose classifier raises RuntimeError with a sentinel input.
+  The test checks both the 500 JSON shape and absence of that sentinel in logs.
+- Fix direction: log a fixed failure reason or safe exception type without
+  raw exception text or tracebacks containing request data.
+- Evidence: source-confirmed; pytest execution blocked, no claimed runtime result.
+- Tracking: https://github.com/moriyamao/imaginary/issues/11
+
+## Non-blocking follow-ups
+
+- README still describes the API/UI as unbuilt and its default serve command uses
+  joblib without a delivered artifact. Expected during construction; verify and
+  update the full clean-checkout instructions at Gate E, including a documented
+  stub run while the artifact is absent.
+- `web/static/app.js` counts UTF-16 code units and HTML maxlength does likewise;
+  the API measures Python code points. Thus the UI reaches its 1000 limit after
+  500 emoji. Align the UI counter/limit with the API when refining the frontend.
+  API acceptance of 1000 emoji is independently covered.
+- The UI allows overlapping example-button requests; slower earlier responses can
+  replace a newer result. Disable example controls during a request or discard
+  stale responses. Static review only; no browser execution claimed.
+- The loader only wraps selected IO failures. A directory in MODEL_META_PATH
+  raises IsADirectoryError before model degradation. Broaden safe IO failure
+  handling to honor §6's startup resilience; investigate with a loader regression.
+
+## Validation and gates
+
+Attempted `python -m pytest -q` on Windows PowerShell in the connector-materialized
+PR #8 source tree plus the QA tests at `C:\workspace\imaginary-qa`.
+The host's Windows Store Python executable and aliases cannot launch
+(Access is denied / file cannot be accessed). Bundled dependency lookup also failed.
+Git clone separately failed because local GitHub DNS is unavailable; GitHub connector
+reads and branch writes work. No test pass/fail count or syntax-validation result is claimed.
+
+Once a runnable Python 3.11 environment is available, reproduce the integration run
+from a clone in PowerShell (the first command selects the reviewed revision):
+
+```powershell
+git switch --detach e40dc0f5ff9350356ad50baa717634bc07e41233
+git restore --source origin/qa/contract-tests -- api/tests ml/tests
+.\.venv\Scripts\python.exe -m pytest -q
+```
+
+Install the repository's requirements-dev.txt in that venv first.
+The full suite intentionally fails import of `api.main` on main until the API PR is
+integrated; it does not silently skip API coverage. ML artifact-dependent tests skip
+only when both artifact files are absent, with a reason; a partial delivery fails.
+No dataset is read, downloaded, or scored by the QA tests.
+
+Gate A: verified closed by merge #7 at 5afdbcf and both #3 acks.
+Gate B: **unverified / blocked** by runtime availability and B1/B2.
+Gate C/D/E: not evaluated.
+
+## Test interpretation
+
+Exact human-readable error wording and probability tie order are not specified;
+tests assert a nonempty safe message and descending scores without imposing tie order.
+The long ML probe uses 100,000 characters to exercise the requested long-input behavior;
+no performance target is inferred. Synthetic artifact fixtures use a three-score
+distribution and all 77 documented classes, without training or official test data.
+
+## Prior review: PR #7
+
+[codex] Reviewed all three changed documentation files at `354a347`; no findings.
+D5 now confines model selection and the one improvement round to validation, freezes
+before the sole final official-test evaluation, and escalates a miss without retuning.
+No API/artifact interface or label changes. Review posted on PR #7.
