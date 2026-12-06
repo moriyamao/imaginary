@@ -227,3 +227,12 @@ figures match. No model execution, official-test rescoring or retraining request
 - Gate E status record abbreviates pytest/uvicorn as bare python despite installation
   into an unactivated venv. Record the exact venv executable commands and revision.
 - No docs merge clearance at d6c7c90 until #15/#16 are corrected.
+
+### PR #14 follow-up at e2fda9f
+
+README now scopes restore to the two artifact files plus evaluation.json, preserves
+the official-test reservation and recommends ml.evaluate; reproducibility describes
+one observed clean run. #16 closed after source review. #15 remains open: all-60-tests
+contract-first, universal pre-fix failure evidence and every-PR/count claims still need
+correction. Serving benchmark and exact Gate E venv-command record are outstanding
+follow-ups. Gate D on main b08375a remains confirmed.
