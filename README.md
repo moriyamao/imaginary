@@ -59,7 +59,7 @@ the method in `docs/model.md`. Restoring the shipped files avoids this.
 (0.4358, chosen on validation data). The page then shows a "route to a human" banner.
 `queue` names the team for the predicted intent: one of 8 queues in
 [docs/routing.json](docs/routing.json), for example `cards` or `security`. It's advisory: for
-flagged messages the page shows it only as a muted suggestion, after human review.
+flagged messages human review takes precedence, and the queue stays a muted suggestion.
 `GET /health` reports whether the model loaded. Full spec, limits and error codes:
 [docs/contract.md](docs/contract.md).
 
