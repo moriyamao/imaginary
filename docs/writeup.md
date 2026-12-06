@@ -105,7 +105,7 @@ After v1 shipped, Mori asked the team to keep going. We added one item from the 
   frozen word pipeline fitted on the 90% training part only, and the lowest cutoff whose
   accepted predictions reach at least 95% accuracy. On validation, 821/1,001 messages (82.0%)
   are accepted at 95.0% accuracy, and 180 (18.0%) are flagged. The flag catches 78 of the 119
-  validation errors (65.6%). The official test set was not used, and the model file is unchanged.
+  validation errors (65.5%). The official test set was not used, and the model file is unchanged.
 - Codex wrote 21 new tests from the contract before reading the code. The integrated suite
   (81 tests) passes in GitHub Actions on Windows. CI was added in the same round, so Codex can
   read real test runs.
