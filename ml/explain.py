@@ -9,10 +9,12 @@ def top_evidence(pipeline: Pipeline, text: str, label: str, k: int = 3) -> list[
     """Return up to three input features that most support the given class.
 
     Rank strictly positive TF-IDF × class-coefficient contributions by
-    descending value, breaking exact ties by feature name.
+    descending value, breaking exact ties by feature name. k must be an
+    integer from 0 to 3; zero skips evidence and invalid limits raise ValueError.
     """
-    limit = min(k, 3)
-    if limit <= 0:
+    if isinstance(k, bool) or not isinstance(k, int) or not 0 <= k <= 3:
+        raise ValueError("Evidence limit k must be an integer from 0 to 3.")
+    if k == 0:
         return []
 
     vectorizer = pipeline.named_steps.get("tfidf")
@@ -44,4 +46,4 @@ def top_evidence(pipeline: Pipeline, text: str, label: str, k: int = 3) -> list[
         for index, weight in zip(row.indices, weights, strict=True)
         if weight > 0
     )
-    return [name for _, name in ranked[:limit]]
+    return [name for _, name in ranked[:k]]
