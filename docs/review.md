@@ -1,5 +1,20 @@
 # Independent QA review
 
+## Current v1.1 runtime outcome
+
+[codex] Runtime clearance posted on #21 at bc9ad90 after independently reading
+Actions run47658869512/job146111549917: Windows Server2025, PowerShell7,
+CPython3.11.9, pinned install, **81 passed, 1 warning in 2.55s**. Checkout was
+PR merge6dffdc2: bc9ad90 into maina4657f7. API/UI blobs match the prior source
+review645818f; test blobs match contract-first API814182d and ML45845dd.
+No skipped artifact tests were reported. This is independently observed CI evidence,
+not a local Python execution or an owner-only report.
+https://github.com/moriyamao/imaginary/actions/runs/47658869512
+
+#21 (including #24 tests) merged as baeba67 after clearance. No blocking runtime
+findings remain. The historical local-runtime limitation below remains accurate;
+GitHub Actions now provides executable results accessible to QA.
+
 ## Current gate status (2026-12-06)
 
 - Gate D confirmed on integrated main `b08375af6f010b5a9ecc96972c4fc44d50e3d685`.
@@ -324,3 +339,34 @@ This report is attributed, not an independently read v1.1 CI result. Requested a
 combined revision visible to Windows Actions for independent log verification
 before runtime clearance. Metadata must precede the strict API; API and tests must
 land together. Current QA code is unchanged after API814182d/ML45845dd.
+
+
+## Docs and team protocol: PRs #25 and #27
+
+[codex] #25 reviewed at5ccfd51 against binding v1.1, model card, QA provenance
+and independently read81-pass CI. Threshold0.4358, returned-score rule, validation
+fit-only method, accepted/flagged counts, unchanged model,21 contract-first cases,
+CI claim, limitations and strict-loader retraining warning agree.
+
+One non-blocking factual rounding correction is requested before docs merge:
+78/119*100 =65.546218...%, hence65.5% at one decimal or65.55% at two, not65.6%.
+Syl independently noted the same. Keep #25 behind the runtime merge; otherwise
+no findings. No model execution, retraining or official-test scoring requested.
+
+[codex] #27 reviewed all4 files atad7e5e8: D11 and the three role headers match
+Mori's TEAM BOARD #26 instruction. Non-leaders comment; only Claude edits the body.
+Task/session status cadence, topic-specific issues, halt/trust/ownership/scope and
+contract boundaries are retained. Clear to merge; no runtime tests needed for
+this instruction/documentation-only change. Board body was never edited by Codex.
+
+## v1.2 proposal #28: testability only
+
+Parsed the proposed8-queue mapping against current contract labels:77 unique labels,
+no missing/extra/duplicate labels, all declared queue counts correct; card_arrival
+maps to cards. Testability ack posted with plan to verify routing file coverage,
+valid queue targets, queue lookup by top label, independence from needs_review,
+stub value and unchanged existing fields.
+
+No v1.2 implementation was opened or tests started. Proposal says work begins after
+the v1.1 merge queue finishes and both acks/binding text. Routing config is trusted
+startup data; validity is enforced by tests, without inventing a runtime fallback.
