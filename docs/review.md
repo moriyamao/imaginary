@@ -507,3 +507,15 @@ fixture-debugging chronology and274-pass claim agree. Non-blocking: README shoul
 qualify highlighting as matching spans only and mention normalized features/empty
 evidence. Example evidence is attributed to owner computation on the frozen model;
 no independent rescore or official-test access was performed.
+
+
+## v1.4 batch proposal testability (#41)
+
+[codex] Core design testable: ordered per-item exact /predict parity, duplicates,
+1..100 boundaries, indexed item errors, distinct body cap, strict raw/code-point limits,
+503/stub/privacy. No v1.4 implementation read and no versioned tests yet.
+Full ack awaits explicit precedence: global body/envelope checks, then ascending
+zero-based item validation (type/surrogate/empty/length), all before inference;
+non-item errors have no artificial index; item inference faults return safe500 with
+no partial response; /predict keeps its existing byte cap. Clarifications proposed
+on #41, not assumed binding. Binding contract text must precede tests.
