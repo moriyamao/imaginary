@@ -416,3 +416,25 @@ ties,0..3 distinct strings, empty/OOV, explicit fixed-stub exception and privacy
 Requested helper k domain and integration-error/API500 rules before a full ack.
 This is a boundary/error clarification, not new model functionality. No v1.3 tests,
 ML source or API source read for that version yet.
+
+
+## v1.2 runtime clearance
+
+[codex] Independently read Actions47662682968/job146123565963:
+checkout merge1151f1b (PR head38290c5 into main3e055e7), CPython3.11.9 on Windows,
+pinned install, **236 passed,1 warning in4.96s**. No skipped tests reported.
+API/UI blobs match reviewed650e489; API test blob9196ac1 matches contract-first41393d2.
+Runtime/merge clearance posted on #31; no blocking findings.
+https://github.com/moriyamao/imaginary/actions/runs/47662682968
+
+The236-case total is81 prior cases plus1 routing-file contract check and154
+all-label/review-state combinations. Tests were not weakened after implementation
+review. UI rule verified by source, not an independently executed QA browser session.
+
+## v1.3 testability follow-up (#33)
+
+Leader adopted integer k0..3 (bool/non-integer/out-of-range raises ValueError;
+k0 returns[]), unknown-label/shape errors as ValueError -> API500 internal_error
+without input/evidence logs, and fitted-analyzer features rather than substrings.
+Full testability ack posted after these decisions. Binding text/D13 requested
+before versioned tests; ML explanation PR #35 remains unopened by QA.
