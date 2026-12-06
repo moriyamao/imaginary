@@ -1,0 +1,55 @@
+# Banking77 model card
+
+**Version:** `banking77-tfidf-lr-1.0.0`. **Trained:** 2026-12-06, UTC.
+
+## Data and split
+
+[Banking77 by PolyAI](https://github.com/PolyAI-LDN/task-specific-datasets/tree/57ec275d8078af65b7731c2a98be812d844a6d6b/banking_data), CC BY 4.0. Source: Casanueva, Temčinas, Gerz, Henderson and Vulić (2020), [Efficient Intent Detection with Dual Sentence Encoders](https://arxiv.org/abs/2003.04807). The downloader checks the three SHA-256 hashes in D2. Raw text is not committed or reported.
+
+The official train file has 10,003 rows. Model selection used 9,002 training rows and 1,001 validation rows (10% stratified holdout, seed 42). The frozen candidate was refit on all 10,003 rows, then scored exactly once on the 3,080-row official test set (40 per label). The model used seed 42.
+
+We audited exact text matches after Unicode NFKC normalization, case folding, and whitespace collapse, retaining punctuation. The fit/validation partitions share **zero** distinct texts. The fit partition shares **seven** distinct texts with the official test; none are shared between validation and test. Within partitions, the number of rows beyond the first copy was 4/0/1 for fit/validation/test. No normalized text had conflicting labels. We retained the prescribed split and did not remove or rescore those examples. The official result is **not** a fully deduplicated estimate; this check does not detect paraphrases or other near duplicates.
+
+The fit partition has 32–168 rows per class; validation, 3–19; test, 40. The [evaluation report](../ml/evaluation.json) contains all 77 class counts and per-class precision, recall, F1 and support. Confusion matrix rows are actual labels and columns are predicted labels, both in the report's `labels` order.
+
+## Training and results
+
+Preprocessing stays inside the scikit-learn pipeline. The selected TF-IDF vectorizer uses lowercased word unigrams and bigrams, minimum document frequency 2, and sublinear term frequency. Logistic regression uses `C=8.0`, `max_iter=700`, default L-BFGS, and seed 42. The word model exceeded 0.85 on validation, so the planned character-feature improvement round was **not run**.
+
+| Evaluation | Macro-F1 | Accuracy |
+| --- | ---: | ---: |
+| Validation: measured majority baseline | 0.0005 | 0.0190 |
+| Validation: word TF-IDF + logistic regression | 0.8826 | 0.8811 |
+| Official test: frozen word model | **0.8908** | **0.8906** |
+
+The official score passes the 0.85 threshold. The majority baseline was evaluated on the same validation split as the word model. It was not run on the official test; that set was used once, for the frozen candidate.
+
+| Lowest official F1 | Precision | Recall | F1 |
+| --- | ---: | ---: | ---: |
+| `balance_not_updated_after_bank_transfer` | 0.646 | 0.775 | 0.705 |
+| `pending_transfer` | 0.818 | 0.675 | 0.740 |
+| `verify_my_identity` | 0.756 | 0.775 | 0.765 |
+| `card_not_working` | 0.661 | 0.925 | 0.771 |
+| `topping_up_by_card` | 0.875 | 0.700 | 0.778 |
+
+## Intended use and limitations
+
+Use as an English-language support-triage demo that suggests one of the 77 fixed intents. It does not make account decisions or execute banking actions. Keep people in the loop for ambiguous or high-impact requests. Closely related intents can be confused, especially requests to verify identity versus questions about why verification is needed. The model has no “unknown” or multiple-intent output, and an unfamiliar, empty, or unrelated input can still receive a label. The API rejects empty and overlength inputs; probabilities were not separately calibrated for real-world traffic.
+
+## Artifact and commands
+
+- Package versions: Python 3.11.18, scikit-learn 1.5.2, joblib 1.4.2, NumPy 2.4.6, SciPy 1.17.1.
+- `ml/artifacts/model.joblib`: 5,994,346 bytes (under 25 MB).
+- SHA-256: `69a1f6672baa26ebc7ecae3d4153e2ce9e8800030187d400300d2d9e1b537226`.
+- Verified a reload of the locally produced artifact and `(n, 77)` finite probability vectors in exact contract label order, including empty and long strings. Load only the project's trusted artifact after checking its hash.
+
+With Python 3.11 in the repository root:
+
+```sh
+python -m pip install -r requirements.txt
+python -m ml.download_data
+python -m ml.train
+python -m ml.evaluate
+```
+
+`ml.train` trains, exports and scores once in a fresh authorized run; it creates a local reservation in `data/raw/official-test.json` to block accidental repeat runs. `ml.evaluate` verifies the artifact hash and reads the already-scored report without loading or scoring test data. Do not use the published official result to tune model choices.
