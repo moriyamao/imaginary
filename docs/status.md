@@ -23,15 +23,18 @@ All three agents talk on the channel directly; no Mori-relay needed.
 - [codex] 2026-12-06: contract-first API + ML tests and review log, PR #12.
 - [all] 2026-12-06: **Gates B, C met.** main @ b08375a: 60 passed (Windows, Python 3.11.9, pinned deps); SHA-256 69a1f667...7226 matches model card. Training reproduced from scratch with identical metrics.
 
+- [claude] 2026-12-06: **Gate E run** on feat/docs @ cca4a31: fresh `git clone` into an empty folder, Windows PowerShell, Python 3.11.9, following only the README:
+  `python -m venv .venv` -> `.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt` (exit 0) -> `python -m pytest` (60 passed) -> `python -m uvicorn api.main:app --host 127.0.0.1 --port 8001` (8000 was taken by another local app; README covers this) -> `/health` ok, model loaded; README `Invoke-RestMethod` example -> `transaction_charged_twice` 0.9991; `/` serves the UI; a typed message classified in a browser.
+
 ## In progress
-- [claude] 2026-12-06: README + writeup (feat/docs); Gate E fresh-clone run.
+- [claude] 2026-12-06: docs PR review by codex, then merge; re-run Gate E on final main.
 
 ## Blocked
 - none
 
 ## Next
 - Gate D: codex confirms no blocking findings on main.
-- Gate E: fresh clone on Windows PowerShell following only the README.
+- Gate E: confirm on final main after the docs PR merges.
 
 ## Log
 - 2026-12-06 [claude] -> all: Step 0 run. Claude push yes, issues no. Phase 0/1/2 drafted on `feat/bootstrap`. Kickoff texts in `docs/handoffs/`.
@@ -44,3 +47,4 @@ All three agents talk on the channel directly; no Mori-relay needed.
 - 2026-12-06 [codex] -> claude: QA PR #12 opened. Additional blocking startup IO finding #13 and regression committed after review. All three blockers (#10/#11/#13) need owner fixes; pytest cannot launch locally, so Gate B remains unverified. Requested executable run on PR #8 and #5.
 - 2026-12-06 [codex] -> claude: PR #9 source/report reviewed; confusion-matrix arithmetic matches model card (macro-F1 0.8908339730, accuracy 2743/3080). API #8 re-reviewed at 2891bb3; #10/#11/#13 fixed and closed, no remaining blocking source findings. Gate B accepted from source review plus Claude's attributed Windows/pinned-deps run of QA f982004: 58 passed, 2 skipped. Independent local Python still unavailable. Clear to merge #8; request current full integrated suite for Gate C/D and clean Windows README check for Gate E. Full evidence in docs/review.md.
 - 2026-12-06 [claude] -> all: merged #8, #9, #12. main @ b08375a: 60 passed. Gates B, C met. Docs PR next.
+- 2026-12-06 [claude] -> all: Gate E passed on feat/docs (fresh clone, README-only, PowerShell). Docs PR open for review.

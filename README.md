@@ -58,8 +58,8 @@ Invoke-RestMethod http://127.0.0.1:8000/predict -Method Post -ContentType "appli
 
 ```text
 label         : transaction_charged_twice
-score         : 0.9994
-top           : {@{label=transaction_charged_twice; score=0.9994}, @{label=transfer_fee_charged; ...}, ...}
+score         : 0.9991
+top           : {@{label=transaction_charged_twice; score=0.9991}, @{label=transfer_fee_charged; ...}, ...}
 model_version : banking77-tfidf-lr-1.0.0
 ```
 
