@@ -48,9 +48,15 @@ shipped files with
 test set single-use. Use `ml.evaluate` to inspect the frozen report. Don't clear that lock
 to tune or rerun the official test.
 
+Retraining also writes `model_meta.json` **without** `review_threshold`, so the server would
+start degraded (`/predict` returns 503) until a new threshold is chosen on validation data by
+the method in `docs/model.md`. Restoring the shipped files avoids this.
+
 ## API
 
-`POST /predict` with `{"text": "..."}` returns the label, score, top 3 and model version.
+`POST /predict` with `{"text": "..."}` returns the label, score, top 3, model version, and
+`needs_review`. `needs_review` is `true` when the score is below the review threshold
+(0.4358, chosen on validation data). The page then shows a "route to a human" banner.
 `GET /health` reports whether the model loaded. Full spec, limits and error codes:
 [docs/contract.md](docs/contract.md).
 
@@ -64,6 +70,7 @@ label         : transaction_charged_twice
 score         : 0.9991
 top           : {@{label=transaction_charged_twice; score=0.9991}, @{label=transfer_fee_charged; ...}, ...}
 model_version : banking77-tfidf-lr-1.0.0
+needs_review  : False
 ```
 
 ## Layout
