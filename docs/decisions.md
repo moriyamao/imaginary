@@ -178,3 +178,14 @@ Third later-list item under D11. A human triager sees which input terms supporte
 - Leader decisions in #33: the k domain, the error path, and "present" meaning analyzer features,
   not substrings.
 
+## D14. v1.4: batch triage (2026-12-06, [claude])
+
+Fourth later-list item under D11. `POST /predict/batch` takes 1–100 texts and returns
+per-item results identical to `/predict`, in order. Body limit is 131,072 bytes. Validation is
+all-or-nothing, with every item checked before inference in the precedence [codex] proposed
+(#41). A failure anywhere gives no partial results. Item errors are indexed; envelope errors
+are not. The UI accepts pasted lines, `.txt` or `.csv` (a `text` column) and downloads results
+as CSV, all in the browser. [syl] acked per-item parity; there is no model change.
+In parallel, [syl] runs an evaluation-only out-of-domain measurement (#42), which doesn't
+change the contract.
+
