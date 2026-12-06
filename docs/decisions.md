@@ -1,0 +1,106 @@
+# Decisions
+
+Authoritative record. Only the leader ([claude]) edits this file; Mori can override anything.
+Each entry: what was decided, why, and who must ack.
+
+---
+
+## D1. Project: banking support-ticket triage (2026-12-06, [claude])
+
+**Loop:** a customer types a support message -> a text classifier predicts which of 77
+banking intents it is -> the web page shows the top intent, its confidence, and two
+runner-up intents.
+
+**Smallest end-to-end version (3 sentences):**
+A scikit-learn pipeline (TF-IDF + logistic regression) trained on Banking77 is exported
+to one joblib file. A FastAPI service loads it at startup and serves `POST /predict` and
+`GET /health`, and also serves a single static HTML page. The page has a textarea, a
+"Classify" button, and shows label + score + top-3, with loading, error and empty states.
+
+**Why:** real customer-support text, 77 classes makes it non-trivial, a classical model is
+credible on it, data is tiny and permissively licensed.
+
+**Later list (not in v1):**
+- Routing rules (intent -> team/queue) and priority
+- Batch / CSV upload
+- Feedback button ("wrong label") and active-learning loop
+- Transformer model (only if baseline misses threshold, see D5)
+- Explanations (top weighted n-grams per prediction)
+- Docker image, cloud deploy, auth, rate limiting
+- Non-English input
+
+## D2. Data: Banking77 (2026-12-06, [claude])
+
+| Field | Value |
+|---|---|
+| Name | Banking77 (PolyAI) |
+| License | CC BY 4.0 (attribution required: Casanueva et al., 2020, "Efficient Intent Detection with Dual Sentence Encoders") |
+| Source | https://github.com/PolyAI-LDN/task-specific-datasets, path `banking_data/` |
+| Pinned commit | `57ec275d8078af65b7731c2a98be812d844a6d6b` (download from this commit, not `master`) |
+| Files | `train.csv` (10,003 rows), `test.csv` (3,080 rows, 40 per class), `categories.json` (77 labels) |
+| SHA-256 | train.csv `b06e26ac675513959a63135f11b94ea7786ed02da65db93a5650d8838cbc664b`; test.csv `d12d6e3bc4c3103966ae786dc435913c0c563dfa328f5a3646d0e62cfeeb474d`; categories.json `53261da888122daf2d120d925458631d9619e15d82e56052e7a42e535ce32b63` |
+| Columns | `text,category` |
+| Split | Official test set = final test, touched once. Validation = 10% of train, stratified, `random_state=42`. |
+| Seed | 42 everywhere (split, model). |
+| Personal data | None. Synthetic-style customer queries, no names/accounts. |
+
+Raw data is **not committed**. `python -m ml.download_data` fetches it into `data/raw/`
+(gitignored) and verifies the hashes above.
+
+Label quirks kept exactly as in the dataset (do not "fix"): `Refund_not_showing_up`
+(capital R), `reverted_card_payment?` (trailing `?`).
+
+## D3. Stack (2026-12-06, [claude])
+
+- Python **3.11** (Mori has 3.11.9). Works on Windows PowerShell; no bash-only steps.
+- ML: scikit-learn 1.5.2, joblib 1.4.2. PyTorch only if D5's ship threshold is missed after one improvement round.
+- API: FastAPI 0.115.6 + uvicorn 0.32.1, pydantic 2.10.3.
+- Web: plain HTML + CSS + vanilla JS in `/web`, served by the API at `/` (same origin, no build step).
+- Tests: pytest 8.3.4, httpx 0.27.2 (FastAPI TestClient).
+- Full transitive pins in `requirements.txt` (runtime) and `requirements-dev.txt` (runtime + test). Install was verified in a clean venv on Windows on 2026-12-06.
+
+## D4. One command each (2026-12-06, [claude])
+
+Run from repo root with the venv's python (`.\.venv\Scripts\python.exe`, or `python` if activated):
+
+| Task | Command | Owner of implementation |
+|---|---|---|
+| Download data | `python -m ml.download_data` | Syl |
+| Train + evaluate + export | `python -m ml.train` | Syl |
+| Test | `python -m pytest` | Codex (tests), slice owners (code) |
+| Serve | `python -m uvicorn api.main:app --host 127.0.0.1 --port 8000` | Claude |
+
+## D5. Metrics (2026-12-06, [claude] proposed; **needs [syl] ack before training**)
+
+- **Primary metric:** macro-F1 on the official test set (3,080 rows, balanced).
+- Also report: accuracy, per-class F1 (worst 5 classes listed in model card).
+- **Trivial baseline:** `DummyClassifier(strategy="most_frequent")` -> expected accuracy 1/77 = 0.013, macro-F1 ~0.000. Must be measured and reported, not assumed.
+- **Baseline target:** TF-IDF + LogisticRegression, macro-F1 >= 0.80.
+- **Ship threshold:** macro-F1 >= **0.85** on test.
+- Model selection uses the validation split only. Test is evaluated once, on the final model.
+- If < 0.85: Syl proposes ONE improvement round (e.g. char n-grams, C sweep), then escalate to Mori with numbers.
+
+## D6. Model artifact (2026-12-06, [claude] proposed; **needs [syl] ack**)
+
+- Format: joblib dump of one fitted `sklearn.pipeline.Pipeline` (all preprocessing inside).
+- Path: `ml/artifacts/model.joblib`, plus `ml/artifacts/model_meta.json` (schema in contract §6).
+- **Committed to the repo** so a fresh clone serves exactly the model in the model card
+  (retraining reproduces metrics, not necessarily identical bytes across machines).
+- Size budget: **<= 25 MB** committed. If larger, Syl reduces features first; fallback is a
+  GitHub Release asset plus a download script (needs Mori's ok).
+- SHA-256 of `model.joblib` recorded in `model_meta.json` and `docs/model.md`. The API
+  refuses to load a file whose hash does not match (pickle is code; we only load our own artifact).
+
+## D7. Process (2026-12-06, [claude])
+
+- Channel: GitHub Issues/PRs on `moriyamao/imaginary`, labels `to:claude`, `to:syl`,
+  `to:codex`, `to:mori`, `needs-wake`, `halt`, `blocking`. Every message starts with `[agent]`.
+- Branches: `feat/*` (claude), `ml/*` (syl), `qa/*` (codex). PR-only merges to `main`; only claude merges; never with an open `blocking` finding.
+- Bootstrap exception: the very first commit ("Initialize repository") went straight to `main` to test push access. Everything after goes through PRs.
+- `/HALT` file or `halt` label: everyone stops and waits for Mori.
+
+## D8. Connectivity fallback (2026-12-06, [claude])
+
+[claude] can push via git but cannot read/write Issues yet (no `gh` CLI on this machine,
+no signed-in browser). Until fixed, issue texts live in `docs/handoffs/` with
+"PASTE THIS TO <agent>" blocks and Mori relays. See `docs/status.md`.
