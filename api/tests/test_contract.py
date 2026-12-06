@@ -26,6 +26,7 @@ STUB = {
     ],
     "model_version": "stub-0",
     "needs_review": False,
+    "queue": "cards",
 }
 
 
@@ -75,10 +76,12 @@ def assert_error(response, status, code, private_text=None):
 def assert_prediction(response, version):
     assert response.status_code == 200, response.text
     body = response.json()
-    assert set(body) == {"label", "score", "top", "model_version", "needs_review"}
+    assert set(body) == {"label", "score", "top", "model_version", "needs_review", "queue"}
     assert body["model_version"] == version
     assert type(body["needs_review"]) is bool
     assert body["label"] in LABELS
+    assert type(body["queue"]) is str
+    assert body["queue"] == routing_contract()["routes"][body["label"]]
     assert len(body["top"]) == 3
     for item in body["top"]:
         assert set(item) == {"label", "score"}
@@ -363,3 +366,76 @@ def test_v11_threshold_is_loaded_once(tmp_path):
         assert {k: v for k, v in first.items() if k != "needs_review"} == {
             k: v for k, v in second.items() if k != "needs_review"
         }
+
+
+# v1.2: derived from binding-text PR #30 BEFORE reading application PR #31.
+QUEUES = {
+    "security", "cards", "card_payments", "transfers",
+    "top_ups", "cash_atm", "currency_exchange", "account",
+}
+
+
+def unique_json_object(pairs):
+    result = {}
+    for key, value in pairs:
+        assert key not in result, "Duplicate JSON key: " + key
+        result[key] = value
+    return result
+
+
+def routing_contract():
+    return json.loads((ROOT / "docs/routing.json").read_text(encoding="utf-8"),
+                      object_pairs_hook=unique_json_object)
+
+
+def test_v12_routing_file_exact_coverage():
+    data = routing_contract()
+    assert {"queues", "routes"} <= data.keys()
+    assert isinstance(data["queues"], list)
+    assert len(data["queues"]) == len(set(data["queues"])) == 8
+    assert set(data["queues"]) == QUEUES
+    assert isinstance(data["routes"], dict)
+    assert len(data["routes"]) == 77
+    assert set(data["routes"]) == set(LABELS)
+    assert all(type(q) is str and q in QUEUES for q in data["routes"].values())
+    assert data["routes"]["card_arrival"] == "cards"
+    assert data["routes"]["lost_or_stolen_card"] == "security"
+
+
+class RoutingClassifier(ContractClassifier):
+    """Independent synthetic model makes every contract label the top prediction."""
+
+    def __init__(self, target_label):
+        self.target_label = target_label
+        super().__init__()
+
+    def predict_proba(self, texts):
+        i = LABELS.index(self.target_label)
+        scores = np.zeros((len(texts), len(LABELS)))
+        scores[:, i] = 0.6
+        scores[:, (i + 1) % len(LABELS)] = 0.3
+        scores[:, (i + 2) % len(LABELS)] = 0.1
+        return scores
+
+
+@pytest.mark.parametrize("label", LABELS)
+@pytest.mark.parametrize("threshold,review", [(0.5, False), (0.7, True)])
+def test_v12_queue_for_every_top_label_independent_of_review(tmp_path, label, threshold, review):
+    model, meta = artifact(tmp_path)
+    joblib.dump(Pipeline([("classifier", RoutingClassifier(label))]), model)
+    metadata = json.loads(meta.read_text(encoding="utf-8"))
+    metadata["sha256"] = hashlib.sha256(model.read_bytes()).hexdigest()
+    metadata["review_threshold"] = threshold
+    meta.write_text(json.dumps(metadata), encoding="utf-8")
+    with real_client(model, meta) as loaded:
+        body = assert_prediction(loaded.post("/predict", json={"text": "routing fixture"}),
+                                 "qa-controlled-1")
+        assert body["label"] == label
+        assert body["score"] == 0.6
+        assert body["top"] == [
+            {"label": label, "score": 0.6},
+            {"label": LABELS[(LABELS.index(label) + 1) % len(LABELS)], "score": 0.3},
+            {"label": LABELS[(LABELS.index(label) + 2) % len(LABELS)], "score": 0.1},
+        ]
+        assert body["needs_review"] is review
+        assert body["queue"] == routing_contract()["routes"][label]

@@ -60,3 +60,6 @@ button[type=submit]:disabled { opacity: .45; cursor: not-allowed; }
 .version { margin: 12px 0 0; font-size: .75rem; color: var(--muted); }
 footer { margin-top: 32px; font-size: .8rem; color: var(--muted); }
 footer a { color: inherit; }
+.queue { margin: 14px 0 0; padding: 8px 12px; border-radius: 8px; background: var(--accent-soft); color: var(--accent); }
+.queue.urgent { background: var(--bad-soft); color: var(--bad); font-weight: 600; }
+.queue.muted { background: transparent; color: var(--muted); padding-left: 0; }

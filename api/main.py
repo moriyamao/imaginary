@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from api.model import REPO_ROOT, JoblibModel, ModelLoadError, StubModel
+from api.model import REPO_ROOT, ROUTES, JoblibModel, ModelLoadError, StubModel
 
 MAX_BODY_BYTES = 16_384
 MAX_TEXT_CHARS = 1000
@@ -122,6 +122,7 @@ def create_app(backend: str | None = None, model_path: str | None = None, meta_p
             "top": [{"label": lab, "score": s} for lab, s in result.top],
             "model_version": result.model_version,
             "needs_review": score < model.review_threshold,
+            "queue": ROUTES[label],
         }
 
     @app.get("/", include_in_schema=False)
