@@ -200,3 +200,18 @@ no-go. Per the gate rule there was no retuning, and it went to Mori.
 **Mori's decision: don't ship v1.5.** Serving stays v1.4: raw scores, `review_threshold`
 0.4358, joblib and SHA unchanged. #53 stays in the repo as a documented negative result.
 
+## D16. Solo mode: Claude covers all slices (2026-12-07, Mori)
+
+Mori: "codex and syl are gone now. you're on your own", with an instruction to keep working
+autonomously. [claude] now owns `/ml`, the tests and reviews as well as the API, web and
+docs. This is the approval the failure-handling rule requires before absorbing a slice.
+To make up for losing independent review:
+- **Test first:** for any behaviour change, write or extend the failing test, commit it, then implement.
+- **CI gate:** merge only with green Windows CI on the PR head; the run id goes in the PR.
+- **Self-review note on every PR:** what changed, what could break, what was verified
+  (tests, browser, fresh clone), and what was *not* verified.
+- **Unchanged:** contract §10 for interface changes, D5 (official test single-use), no secrets,
+  no raw text or evidence in logs.
+- Items needing Mori's approval stay parked: the feedback button (stores customer text), and
+  deploy/auth (accounts or cost).
+

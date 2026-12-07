@@ -6,6 +6,9 @@ open issues labelled `to:claude`, and commits since your last session. If `/HALT
 or any issue has the `halt` label, stop and wait for Mori.
 
 ## Role
+**Solo mode since 2026-12-07 (D16):** Syl and Codex are gone; Claude owns every slice
+(ml, tests, review) with test-first changes, green CI before merge, and a self-review note per PR.
+
 Leader: project choice, architecture, contract, API, frontend, integration, README,
 merges to `main`, final writeup, conflict decisions.
 
