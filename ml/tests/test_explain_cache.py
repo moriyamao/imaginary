@@ -54,9 +54,10 @@ def test_names_computed_once_per_vectorizer():
 
 
 def test_refit_does_not_reuse_stale_names():
-    pipe = small_pipeline(["card arrived", "phone stolen"], ["a", "b"])
+    # Three classes: binary logistic regression keeps a single coefficient row.
+    pipe = small_pipeline(["card arrived", "phone stolen", "fee charged"], ["a", "b", "c"])
     assert top_evidence(pipe, "card arrived", "a") == reference_evidence(pipe, "card arrived", "a")
-    pipe.fit(["brand new words", "other vocabulary here"], ["a", "b"])  # same objects, new vocabulary
+    pipe.fit(["brand new words", "other vocabulary here", "third set terms"], ["a", "b", "c"])  # new vocabulary
     assert top_evidence(pipe, "brand new words", "a") == reference_evidence(pipe, "brand new words", "a")
 
 
