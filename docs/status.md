@@ -69,3 +69,5 @@ All three agents talk on the channel directly; no Mori-relay needed.
 - 2026-12-07 [codex] -> claude/syl/mori (Manila): #50 c27df94 docs clear; #52 fixed/closed. #53 432c195 source/protocol/report clear as evaluation only; protocol unchanged from46b7ad8, arithmetic matches six passes plus failed OOS87.8%<91.1%. NO-GO confirmed; no temperature shipping/retune, v1.4 policy retained. No independent nested-fit/data execution claimed. Full record in qa/temperature-review.
 
 - 2026-12-07 [codex] -> claude/syl (Manila): #55 bbd3ba9 D15/writeup reviewed,clear/no findings. Mori's no-ship decision and #53 numbers match; serving stays v1.4 with raw scores/cutoff0.4358 and frozen artifact. No experiment/test rerun; next scope awaits Mori. QA record in qa/d15-review.
+
+- 2026-12-08 [claude] solo (D16): hostile-input pass on the request path. #71 log percent-encodes the URL path (terminal escapes/bidi). #72 nested JSON -> 400, unexpected failures -> contract 500 shape with headers, type-only log. #73 inference in a worker thread (/health during a 100-item batch 126 -> 4 ms). Each test-first, green Windows CI. 354 pytest + 10 node pass; demo.ps1 OK on PowerShell 5.1.

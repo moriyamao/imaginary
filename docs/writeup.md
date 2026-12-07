@@ -202,7 +202,15 @@ carried a written self-review naming what was and wasn't verified.
   code-point counter) gained 10 tests on Node's built-in runner, which also run in CI. The first
   CI run caught a Node 22 vs 26 difference in how `node --test` treats a folder.
 
-The suite is now 338 Python tests (plus one opt-in data test) and 10 JavaScript tests.
+- **Hostile-input pass:** a review of the request path found three real bugs, each fixed
+  test-first. (1) The request log printed the decoded URL path, so `/%1b[2J` put a terminal
+  escape into the operator's console; it is now percent-encoded (#71). (2) 5,000 `[` characters
+  made `json.loads` raise `RecursionError`, which escaped as a plain-text 500 without security
+  headers. Now that's a 400, and any unexpected failure gets the contract's 500 shape, logging only
+  the exception type (#72). (3) Inference ran on the event loop, so `/health` took ~126 ms during a
+  100-message batch. Moving inference to a worker thread brought that to ~4 ms (#73).
+
+The suite is now 354 Python tests (plus one opt-in data test) and 10 JavaScript tests.
 
 ## Limitations
 
