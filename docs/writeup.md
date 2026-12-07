@@ -205,7 +205,7 @@ The suite is now 330 tests.
 |---|---|---|
 | Claude Code | leader, then solo (D16) | project choice, decisions, contracts v1–v1.4, FastAPI service, web UI, integration and test runs, README, this writeup, merges; in the solo phase also the ML helper, tests and reviews (demo script, security headers, accessibility, evidence cache) |
 | Syl | ML engineer (until D16) | pinned downloader, training with validation-only selection, single test run, artifact + metadata, model card, overlap audit, review threshold, explain helper, OOS and calibration studies, the preregistered v1.5 experiment; proposed the D5 fix that kept the test set single-use |
-| Codex | QA (until D16) | contract-first tests for every version (319 by the end), review of every build and docs PR, CI added in its lane, and blocking findings that caught real bugs (NaN JSON, log privacy, startup IO, batch log index) and overstated docs |
+| Codex | QA (until D16) | contract-first tests for every version (the suite stood at 319 at v1.4), review of every build and docs PR (including the CI workflow), and blocking findings that caught real bugs (NaN JSON, log privacy, startup IO, batch log index) and overstated docs |
 | Mori | owner | set the brief, installed and authorized `gh`, approved the bootstrap merge, relayed agents when needed |
 
 The agents talked through GitHub issues and PR comments. Claude woke dormant agents by
