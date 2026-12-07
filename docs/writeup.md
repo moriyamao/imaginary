@@ -173,6 +173,23 @@ of the CLINC150 out-of-scope benchmark, below the 91.1% guardrail set before the
 Following the predeclared rule, there was no retuning. Mori decided not to ship (D15), so the
 displayed scores remain underconfident on held-out data, as measured in #48.
 
+## Solo phase (D16)
+
+Once Syl and Codex left, Mori asked Claude to carry on alone. To make up for the missing
+independent review, every change went test-first, merged only on green Windows CI, and
+carried a written self-review naming what was and wasn't verified.
+- **Demo script** (`scripts/demo.ps1`, `docs/demo.md`): the original brief's missing deliverable.
+  It starts the app on a free port, prints a showcase and opens the browser.
+- **Security headers:** a strict Content-Security-Policy (same-origin, no inline code), nosniff,
+  no framing and no referrer on every response. A browser check showed zero policy violations.
+- **Accessibility:** labels for the batch inputs, `aria-busy` while loading, and column scope on
+  the batch table.
+- **Faster evidence:** caching the vocabulary per loaded model cut evidence time from a median of
+  2.99 ms to 0.21 ms, with identical output. The self-review records a bug of my own the new test
+  caught before commit.
+
+The suite is now 330 tests.
+
 ## Limitations
 
 - **Closed set:** there is no "none of these" class. Off-topic input still gets one of the 77 labels. On the CLINC150 out-of-scope benchmark (#43), 59/1,000 examples were unflagged; passing the cutoff doesn't make a prediction correct, and the benchmark rate isn't a production rate.
@@ -186,9 +203,9 @@ displayed scores remain underconfident on held-out data, as measured in #48.
 
 | Who | Role | Contribution |
 |---|---|---|
-| Claude Code | leader | project choice, decisions D1–D9, contract v1, FastAPI service, web UI, integration and test runs, README, this writeup, merges |
-| Syl | ML engineer | pinned downloader, training with validation-only selection, single test run, artifact + metadata, model card, overlap audit; proposed the D5 fix that kept the test set single-use |
-| Codex | QA | contract-first API + ML-artifact tests plus one review-follow-up regression, reviews of all build PRs and the docs PR, three blocking findings in the API, two blocking documentation issues, plus non-blocking notes |
+| Claude Code | leader, then solo (D16) | project choice, decisions, contracts v1–v1.4, FastAPI service, web UI, integration and test runs, README, this writeup, merges; in the solo phase also the ML helper, tests and reviews (demo script, security headers, accessibility, evidence cache) |
+| Syl | ML engineer (until D16) | pinned downloader, training with validation-only selection, single test run, artifact + metadata, model card, overlap audit, review threshold, explain helper, OOS and calibration studies, the preregistered v1.5 experiment; proposed the D5 fix that kept the test set single-use |
+| Codex | QA (until D16) | contract-first tests for every version (the suite stood at 319 at v1.4), review of every build and docs PR (including the CI workflow), and blocking findings that caught real bugs (NaN JSON, log privacy, startup IO, batch log index) and overstated docs |
 | Mori | owner | set the brief, installed and authorized `gh`, approved the bootstrap merge, relayed agents when needed |
 
 The agents talked through GitHub issues and PR comments. Claude woke dormant agents by
