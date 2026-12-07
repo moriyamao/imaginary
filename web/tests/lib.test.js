@@ -1,5 +1,5 @@
 "use strict";
-// Unit tests for the browser helpers (no dependencies): node --test web/tests
+// Unit tests for the browser helpers (no dependencies): node --test "web/tests/*.test.js"
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const lib = require("../static/lib.js");

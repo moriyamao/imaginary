@@ -1,5 +1,5 @@
 "use strict";
-// Pure helpers shared by app.js and batch.js: no DOM access, unit-tested with `node --test web/tests`.
+// Pure helpers shared by app.js and batch.js: no DOM access, unit-tested with `node --test "web/tests/*.test.js"`.
 
 // "card_payment_not_recognised" -> "Card payment not recognised"
 const pretty = (label) => {
