@@ -38,6 +38,21 @@ def error(status: int, code: str, message: str) -> JSONResponse:
     return JSONResponse(status_code=status, content={"error": {"code": code, "message": message}})
 
 
+async def read_capped(request, max_bytes: int) -> bytes | None:
+    """Read the body while streaming; None as soon as it exceeds max_bytes.
+
+    Chunked requests carry no Content-Length, so the cap must apply during the read rather
+    than after buffering the whole body.
+    """
+    chunks, size = [], 0
+    async for chunk in request.stream():
+        size += len(chunk)
+        if size > max_bytes:
+            return None
+        chunks.append(chunk)
+    return b"".join(chunks)
+
+
 def _reject_non_json_constant(name: str):
     raise ValueError(f"{name} is not valid JSON")
 
@@ -95,8 +110,8 @@ def create_app(backend: str | None = None, model_path: str | None = None, meta_p
         too_large = error(413, "payload_too_large", f"request body must be at most {max_bytes} bytes")
         if declared.isdigit() and int(declared) > max_bytes:
             return None, too_large
-        body = await request.body()
-        if len(body) > max_bytes:
+        body = await read_capped(request, max_bytes)
+        if body is None:
             return None, too_large
         if request.headers.get("content-type", "").split(";")[0].strip().lower() != "application/json":
             return None, error(400, "invalid_request", "Content-Type must be application/json")
