@@ -10,7 +10,8 @@ SHA-256 `69a1f667…7226`) has not changed since v1.0.
   The test client now uses `httpx2`, Starlette's named successor to `httpx` (#67).
 - **Security:** request bodies are capped while streaming, so chunked uploads can't be buffered
   without limit (#63). Every response now carries a strict CSP, nosniff, no framing and no
-  referrer (#59).
+  referrer (#59). The request log percent-encodes the URL path, so a crafted path can't put
+  terminal escapes or bidi overrides into the operator's console (#71).
 - **Reproducibility:** `python -m ml.review_threshold [--write-meta]` re-derives the review
   cutoff and reproduces 0.4358 exactly (#62).
 - **Performance:** evidence words median 2.99 ms → 0.21 ms (cached vocabulary) (#60).
