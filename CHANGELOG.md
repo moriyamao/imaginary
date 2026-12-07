@@ -1,0 +1,44 @@
+# Changelog
+
+Contract versions refer to [docs/contract.md](docs/contract.md); decisions (Dn) to
+[docs/decisions.md](docs/decisions.md). The model artifact (`banking77-tfidf-lr-1.0.0`,
+SHA-256 `69a1f667…7226`) has not changed since v1.0.
+
+## Unreleased: solo hardening (D16, D17)
+- **Security:** web dependencies upgraded after `pip-audit` (FastAPI 0.165.2 / Starlette 1.10.0,
+  pytest 9.2.0); no known vulnerabilities (#64, D17). CI actions pinned to commit SHAs (#65).
+- **Security:** request bodies are capped while streaming, so chunked uploads can't be buffered
+  without limit (#63). Every response now carries a strict CSP, nosniff, no framing and no
+  referrer (#59).
+- **Reproducibility:** `python -m ml.review_threshold [--write-meta]` re-derives the review
+  cutoff and reproduces 0.4358 exactly (#62).
+- **Performance:** evidence words median 2.99 ms → 0.21 ms (cached vocabulary) (#60).
+- **Accessibility:** labels for the batch inputs, `aria-busy`, table header scope (#59).
+- **Demo:** `scripts/demo.ps1` and `docs/demo.md` (#58).
+
+## v1.5: not shipped (D15)
+- Temperature scaling, a preregistered experiment (#53): ECE 0.194 → 0.012, but the review flag
+  would catch 87.8% of the CLINC150 out-of-scope benchmark, below the 91.1% gate. Mori decided not
+  to ship (#55).
+
+## v1.4: batch triage (contract v1.4, D14)
+- `POST /predict/batch` (1–100 texts, all-or-nothing validation, indexed item errors) and the
+  "Batch triage" UI with CSV/TXT import and CSV export (#44, #45, #47, #50).
+- Measurements (evaluation only): out-of-domain review-flag recall 94.1% on CLINC150 (#43);
+  calibration ECE 0.166, underconfident on held-out validation (#48).
+
+## v1.3: evidence (contract v1.3, D13)
+- `evidence`: up to 3 input terms that most supported the label, shown as "Why: …" with
+  highlights (#35, #36, #37, #38, #40).
+
+## v1.2: routing (contract v1.2, D12)
+- `queue`: each of the 77 intents maps to one of 8 team queues (`docs/routing.json`); security
+  is styled urgent unless the result is flagged (#30, #31, #32, #34).
+
+## v1.1: human-review flag (contract v1.1, D10)
+- `needs_review` when the score is below `review_threshold` (0.4358, chosen on validation)
+  (#21, #22, #23, #24, #25). CI on Windows added (#19).
+
+## v1.0: first release (contract v1)
+- Banking77 TF-IDF + logistic regression: macro-F1 0.891 on the single official test run
+  (#9). FastAPI `/predict` + `/health`, web UI, contract-first tests (#6, #7, #8, #12, #14).
