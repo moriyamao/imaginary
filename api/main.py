@@ -8,6 +8,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 from fastapi import FastAPI, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -180,7 +181,8 @@ def create_app(backend: str | None = None, model_path: str | None = None, meta_p
             return err
         if model is None:
             return error(503, "model_not_loaded", "model is not loaded")
-        results, err = run_model([text])
+        # CPU-bound sklearn work runs in a worker thread so other requests are not blocked.
+        results, err = await run_in_threadpool(run_model, [text])
         if err:
             return err
         log.info("predict len=%d label=%s", len(text), results[0]["label"])
@@ -204,7 +206,7 @@ def create_app(backend: str | None = None, model_path: str | None = None, meta_p
                 return err
         if model is None:
             return error(503, "model_not_loaded", "model is not loaded")
-        results, err = run_model(texts, batch=True)
+        results, err = await run_in_threadpool(run_model, texts, batch=True)
         if err:
             return err
         log.info("predict_batch count=%d total_len=%d", len(texts), sum(map(len, texts)))

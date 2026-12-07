@@ -18,6 +18,8 @@ SHA-256 `69a1f667…7226`) has not changed since v1.0.
 - **Reproducibility:** `python -m ml.review_threshold [--write-meta]` re-derives the review
   cutoff and reproduces 0.4358 exactly (#62).
 - **Performance:** evidence words median 2.99 ms → 0.21 ms (cached vocabulary) (#60).
+- **Performance:** inference runs in a worker thread, so a 100-message batch (~128 ms) no longer
+  stalls other requests: `/health` during a batch went from ~126 ms to ~4 ms (#73).
 - **Accessibility:** labels for the batch inputs, `aria-busy`, table header scope (#59).
 - **Demo:** `scripts/demo.ps1` and `docs/demo.md` (#58).
 - **Tests:** web UI helpers moved into `web/static/lib.js` with 10 Node built-in unit tests in CI
