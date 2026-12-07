@@ -29,6 +29,10 @@ Open http://127.0.0.1:8000, type a message (or click an example), press **Classi
 - If port 8000 is already in use, change both `--port 8000` and the URL to `8001`.
 - The commands call `.venv\Scripts\python.exe` directly, so you don't need `Activate.ps1` (which PowerShell's execution policy often blocks).
 
+**Quick demo:** `powershell -ExecutionPolicy Bypass -File scripts\demo.ps1` starts the app on a
+free port, prints a showcase (single messages, a batch, a validation error) and opens the browser.
+There's a 3-minute walkthrough in [docs/demo.md](docs/demo.md).
+
 ## Other commands (from the repo root)
 
 | Task | Command |
