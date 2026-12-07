@@ -188,7 +188,17 @@ carried a written self-review naming what was and wasn't verified.
   2.99 ms to 0.21 ms, with identical output. The self-review records a bug of my own the new test
   caught before commit.
 
-The suite is now 330 tests.
+- **Reproducible review cutoff:** `python -m ml.review_threshold` reimplements Syl's documented
+  rule and reproduces 0.4358 exactly (780/821 accepted correct). `--write-meta` makes a retrained
+  model servable again.
+- **Upload cap:** request bodies are capped while streaming. A 5 MB chunked upload now gets 413
+  instead of being buffered.
+- **Dependency security:** `pip-audit` found 9 advisories. Two mattered here (a Range-header DoS in
+  file serving, a Windows UNC path issue in static files). FastAPI/Starlette and pytest were
+  upgraded, and the audit is now clean (D17). CI actions are pinned to commit SHAs, and tests use
+  `httpx2`.
+
+The suite is now 338 tests (plus one opt-in data test).
 
 ## Limitations
 
