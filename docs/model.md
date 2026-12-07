@@ -47,7 +47,7 @@ To select the cutoff, we fit the unchanged word TF-IDF + logistic regression con
 
 These results describe the held-out split used to choose the cutoff, not a separately measured test result or a production guarantee. The threshold does not calibrate probabilities or reliably detect off-topic inputs. The official test was not accessed or rescored for this change; the shipped model bytes, version, SHA-256 and frozen evaluation are unchanged.
 
-The cutoff belongs to this artifact. The original training command does not select a review threshold, so its new metadata is not ready for the strict v1.1 loader. Use the checked-in artifact pair for serving; do not copy this threshold to a differently trained model without validation.
+The cutoff belongs to this artifact. The original training command does not select a review threshold, so its new metadata is not ready for the strict v1.1 loader. `python -m ml.review_threshold` reimplements the rule above and reproduces 0.4358 exactly (780/821 accepted correct, 180 flagged); `--write-meta` stores the result after a retrain. Use the checked-in artifact pair for serving; do not copy this threshold to a differently trained model without validation.
 
 ## Confidence calibration (validation only)
 
