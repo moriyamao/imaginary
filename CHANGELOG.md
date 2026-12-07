@@ -12,6 +12,9 @@ SHA-256 `69a1f667…7226`) has not changed since v1.0.
   without limit (#63). Every response now carries a strict CSP, nosniff, no framing and no
   referrer (#59). The request log percent-encodes the URL path, so a crafted path can't put
   terminal escapes or bidi overrides into the operator's console (#71).
+- **Contract compliance:** deeply nested JSON (`[[[[…`) now gets 400 `invalid_request` instead
+  of a plain-text 500, and any unexpected failure returns the contract's 500 `internal_error`
+  shape with security headers, logging only the exception type (#72).
 - **Reproducibility:** `python -m ml.review_threshold [--write-meta]` re-derives the review
   cutoff and reproduces 0.4358 exactly (#62).
 - **Performance:** evidence words median 2.99 ms → 0.21 ms (cached vocabulary) (#60).

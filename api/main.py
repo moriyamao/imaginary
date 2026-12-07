@@ -90,11 +90,17 @@ def create_app(backend: str | None = None, model_path: str | None = None, meta_p
     @app.middleware("http")
     async def log_requests(request: Request, call_next):
         start = time.perf_counter()
-        response = await call_next(request)
-        response.headers.update(SECURITY_HEADERS)
         # The path is client input: percent-encode it (as uvicorn's access log does) so control and
         # bidi characters such as %1b or %e2%80%ae cannot rewrite the operator's terminal.
         path = quote(request.scope["path"])
+        try:
+            response = await call_next(request)
+        except Exception as exc:
+            # Contract section 4, "any other server failure". Type only, no traceback: an exception
+            # message can contain the customer's text.
+            log.error("unhandled %s on %s %s", type(exc).__name__, request.method, path)
+            response = error(500, "internal_error", "internal error")
+        response.headers.update(SECURITY_HEADERS)
         log.info("%s %s %s %.1fms", request.method, path, response.status_code, (time.perf_counter() - start) * 1000)
         return response
 
@@ -121,7 +127,8 @@ def create_app(backend: str | None = None, model_path: str | None = None, meta_p
             return None, error(400, "invalid_request", "Content-Type must be application/json")
         try:
             return json.loads(body.decode("utf-8"), parse_constant=_reject_non_json_constant), None
-        except (UnicodeDecodeError, ValueError):
+        except (UnicodeDecodeError, ValueError, RecursionError):
+            # RecursionError: deeply nested input such as 16 KB of '[' is malformed, not a server fault.
             return None, error(400, "invalid_request", "body must be valid UTF-8 JSON")
 
     def check_text(text: str, where: str):
