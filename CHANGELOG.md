@@ -24,6 +24,9 @@ SHA-256 `69a1f667…7226`) has not changed since v1.0.
 - **Demo:** `scripts/demo.ps1` and `docs/demo.md` (#58).
 - **Tests:** web UI helpers moved into `web/static/lib.js` with 10 Node built-in unit tests in CI
   (CSV parsing, formula guard, evidence highlights, code-point counting) (#69).
+- **Batch UI:** the form measures the exact request body and blocks a batch over the 128 KB limit
+  with a plain message ("too much text … split the batch") instead of a raw server 413 (#76).
+  CI pins Node 24 for these tests (#75).
 
 ## v1.5: not shipped (D15)
 - Temperature scaling, a preregistered experiment (#53): ECE 0.194 → 0.012, but the review flag

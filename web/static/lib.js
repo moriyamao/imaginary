@@ -69,6 +69,12 @@ function messagesFromCsv(source) {
 
 const nonBlank = (lines) => lines.filter((m) => m.trim() !== "");
 
+// Contract v1.4: /predict/batch rejects bodies over 131,072 bytes. Multi-byte text can reach that
+// before 100 x 1000 characters, so measure the exact body fetch() will send.
+const MAX_BATCH_BYTES = 131072;
+const batchBodyBytes = (messages) => new TextEncoder().encode(JSON.stringify({ texts: messages })).length;
+const batchTooLarge = (messages) => batchBodyBytes(messages) > MAX_BATCH_BYTES;
+
 function csvCell(value) {
   let s = String(value);
   // Spreadsheets run cells starting with = + - @ as formulas; customer text must stay text.
@@ -78,5 +84,6 @@ function csvCell(value) {
 
 // Node (tests) sees module.exports; the browser just gets the globals above.
 if (typeof module !== "undefined") {
-  module.exports = { pretty, pct, charCount, QUEUE_NAMES, evidenceRanges, parseCsv, messagesFromCsv, nonBlank, csvCell };
+  module.exports = { pretty, pct, charCount, QUEUE_NAMES, evidenceRanges, parseCsv, messagesFromCsv, nonBlank, csvCell,
+    MAX_BATCH_BYTES, batchBodyBytes, batchTooLarge };
 }
