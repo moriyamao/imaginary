@@ -8,13 +8,6 @@ const countEl = document.getElementById("count");
 const resultEl = document.getElementById("result");
 const healthEl = document.getElementById("health");
 
-// "card_payment_not_recognised" -> "Card payment not recognised"
-const pretty = (label) => {
-  const s = label.replace(/_/g, " ").replace(/\?$/, "").trim();
-  return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
-};
-const pct = (score) => `${(score * 100).toFixed(1)}%`;
-
 function el(tag, attrs = {}, text) {
   const node = document.createElement(tag);
   Object.assign(node, attrs);
@@ -26,8 +19,6 @@ function show(...nodes) {
   resultEl.replaceChildren(...nodes);
 }
 
-// Count Unicode code points, as the API does (String.length counts UTF-16 units).
-const charCount = (s) => [...s].length;
 let latestRequest = 0;
 
 function updateControls() {
@@ -36,12 +27,6 @@ function updateControls() {
   countEl.classList.toggle("over", n > MAX_CHARS);
   submitEl.disabled = textEl.value.trim() === "" || n > MAX_CHARS;
 }
-
-const QUEUE_NAMES = {
-  security: "Security", cards: "Cards", card_payments: "Card payments",
-  transfers: "Transfers", top_ups: "Top-ups", cash_atm: "Cash & ATM",
-  currency_exchange: "Currency exchange", account: "Account & identity",
-};
 
 // Contract §8: the queue is advisory; a flagged result shows it muted, never as urgent.
 function renderQueue(queue, needsReview) {
@@ -56,26 +41,6 @@ function renderQueue(queue, needsReview) {
     line.append("Route to: ", el("strong", {}, urgent ? `${name} (urgent)` : name));
   }
   return line;
-}
-
-// Contract v1.3 section 8: evidence is shown as text; only spans that really occur are highlighted.
-function evidenceRanges(text, terms) {
-  const ranges = [];
-  for (const term of terms) {
-    const words = term.split(" ").map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-    const boundary = String.raw`[\p{L}\p{N}]`;
-    const gap = String.raw`[^\p{L}\p{N}]+`;
-    const re = new RegExp(`(?<!${boundary})${words.join(gap)}(?!${boundary})`, "giu");
-    for (const m of text.matchAll(re)) ranges.push([m.index, m.index + m[0].length]);
-  }
-  ranges.sort((a, b) => a[0] - b[0]);
-  const merged = [];
-  for (const r of ranges) {
-    const last = merged[merged.length - 1];
-    if (last && r[0] <= last[1]) last[1] = Math.max(last[1], r[1]);
-    else merged.push([...r]);
-  }
-  return merged;
 }
 
 function renderEvidence(text, evidence) {
