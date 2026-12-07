@@ -16,6 +16,8 @@ SHA-256 `69a1f667…7226`) has not changed since v1.0.
 - **Performance:** evidence words median 2.99 ms → 0.21 ms (cached vocabulary) (#60).
 - **Accessibility:** labels for the batch inputs, `aria-busy`, table header scope (#59).
 - **Demo:** `scripts/demo.ps1` and `docs/demo.md` (#58).
+- **Tests:** web UI helpers moved into `web/static/lib.js` with 10 Node built-in unit tests in CI
+  (CSV parsing, formula guard, evidence highlights, code-point counting) (#69).
 
 ## v1.5: not shipped (D15)
 - Temperature scaling, a preregistered experiment (#53): ECE 0.194 → 0.012, but the review flag

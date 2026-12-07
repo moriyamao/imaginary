@@ -198,7 +198,11 @@ carried a written self-review naming what was and wasn't verified.
   upgraded, and the audit is now clean (D17). CI actions are pinned to commit SHAs, and tests use
   `httpx2`.
 
-The suite is now 338 tests (plus one opt-in data test).
+- **Web UI tests:** the browser helpers (CSV parser, formula guard, evidence highlighting,
+  code-point counter) gained 10 tests on Node's built-in runner, which also run in CI. The first
+  CI run caught a Node 22 vs 26 difference in how `node --test` treats a folder.
+
+The suite is now 338 Python tests (plus one opt-in data test) and 10 JavaScript tests.
 
 ## Limitations
 
