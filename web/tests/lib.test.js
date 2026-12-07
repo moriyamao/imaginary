@@ -68,3 +68,22 @@ test("csvCell quotes when needed and neutralises spreadsheet formulas", () => {
   }
   assert.equal(lib.csvCell(0.9991), "0.9991");
 });
+
+test("batchBodyBytes measures the exact UTF-8 request body the browser sends", () => {
+  assert.equal(lib.batchBodyBytes(["hi"]), Buffer.byteLength('{"texts":["hi"]}'));
+  // "é" is 2 bytes, "💳" 4 bytes, a quote is escaped to 2 bytes.
+  assert.equal(lib.batchBodyBytes(['é💳"']), Buffer.byteLength(JSON.stringify({ texts: ['é💳"'] }), "utf8"));
+  assert.equal(lib.batchBodyBytes(['é💳"']), '{"texts":[""]}'.length + 2 + 4 + 2);
+});
+
+test("batchTooLarge matches the server's 131,072-byte cap", () => {
+  assert.equal(lib.MAX_BATCH_BYTES, 131072);
+  const ascii = Array(100).fill("a".repeat(1000)); // 100 x 1000 ASCII: under the cap
+  assert.equal(lib.batchTooLarge(ascii), false);
+  const multibyte = Array(100).fill("é".repeat(1000)); // 2 bytes each: ~200 KB, over
+  assert.equal(lib.batchTooLarge(multibyte), true);
+  const exact = ["x".repeat(131072 - '{"texts":[""]}'.length)];
+  assert.equal(lib.batchBodyBytes(exact), 131072);
+  assert.equal(lib.batchTooLarge(exact), false);
+  assert.equal(lib.batchTooLarge([exact[0] + "x"]), true);
+});

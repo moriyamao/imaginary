@@ -17,10 +17,14 @@ function currentMessages() {
 }
 
 function updateBatchControls() {
-  const n = currentMessages().length;
-  batchCount.textContent = `${n} / ${MAX_BATCH}`;
-  batchCount.classList.toggle("over", n > MAX_BATCH);
-  batchSubmit.disabled = n === 0 || n > MAX_BATCH;
+  const messages = currentMessages();
+  const n = messages.length;
+  const tooLarge = n > 0 && batchTooLarge(messages);
+  batchCount.textContent = tooLarge
+    ? `${n} / ${MAX_BATCH} · too much text (${Math.ceil(batchBodyBytes(messages) / 1024)} KB, limit 128 KB): split the batch`
+    : `${n} / ${MAX_BATCH}`;
+  batchCount.classList.toggle("over", n > MAX_BATCH || tooLarge);
+  batchSubmit.disabled = n === 0 || n > MAX_BATCH || tooLarge;
 }
 
 batchFile.addEventListener("change", async () => {
@@ -88,7 +92,7 @@ function renderBatch(messages, results) {
 batchForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   const messages = currentMessages();
-  if (!messages.length || messages.length > MAX_BATCH) return;
+  if (!messages.length || messages.length > MAX_BATCH || batchTooLarge(messages)) return;
   const requestId = ++latestBatch;
   batchSubmit.disabled = true;
   batchResult.setAttribute("aria-busy", "true");
