@@ -98,6 +98,8 @@ queue         : card_payments
 evidence      : {twice, charged twice, same}
 ```
 
+Version history: [CHANGELOG.md](CHANGELOG.md).
+
 ## Layout
 
 | Path | What | Owner |
