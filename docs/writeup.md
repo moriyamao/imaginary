@@ -210,7 +210,11 @@ carried a written self-review naming what was and wasn't verified.
   the exception type (#72). (3) Inference ran on the event loop, so `/health` took ~126 ms during a
   100-message batch. Moving inference to a worker thread brought that to ~4 ms (#73).
 
-The suite is now 354 Python tests (plus one opt-in data test) and 10 JavaScript tests.
+- **Batch size in the UI:** the batch form now measures the exact request body and blocks a batch
+  over the 128 KB limit with a plain message instead of a raw 413 (#76). CI pins Node 24 for the
+  JavaScript tests, so a runner image update can't change results silently (#75).
+
+The suite is now 354 Python tests (plus one opt-in data test) and 12 JavaScript tests.
 
 ## Limitations
 
