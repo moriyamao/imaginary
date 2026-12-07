@@ -20,6 +20,16 @@ MAX_BATCH_BODY_BYTES = 131_072
 MAX_BATCH_ITEMS = 100
 WEB_DIR = REPO_ROOT / "web"
 HTTP_ERROR_CODES = {404: "not_found", 405: "method_not_allowed"}
+# Same-origin page with no inline code: lock everything else down.
+SECURITY_HEADERS = {
+    "Content-Security-Policy": (
+        "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
+        "connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+    ),
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+}
 
 log = logging.getLogger("api")
 
@@ -65,6 +75,7 @@ def create_app(backend: str | None = None, model_path: str | None = None, meta_p
     async def log_requests(request: Request, call_next):
         start = time.perf_counter()
         response = await call_next(request)
+        response.headers.update(SECURITY_HEADERS)
         log.info("%s %s %s %.1fms", request.method, request.url.path, response.status_code, (time.perf_counter() - start) * 1000)
         return response
 

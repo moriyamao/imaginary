@@ -100,7 +100,7 @@ function renderBatch(messages, results) {
     `${results.length} messages · ${flagged} need human review`);
   const table = el("table", { className: "batch-table" });
   const head = el("tr");
-  for (const h of ["#", "Message", "Intent", "Conf.", "Queue", "Review"]) head.append(el("th", {}, h));
+  for (const h of ["#", "Message", "Intent", "Conf.", "Queue", "Review"]) head.append(el("th", { scope: "col" }, h));
   table.append(el("thead"), el("tbody"));
   table.tHead.append(head);
   results.forEach((r, i) => {
@@ -129,6 +129,7 @@ batchForm.addEventListener("submit", async (e) => {
   if (!messages.length || messages.length > MAX_BATCH) return;
   const requestId = ++latestBatch;
   batchSubmit.disabled = true;
+  batchResult.setAttribute("aria-busy", "true");
   batchResult.replaceChildren(el("p", { className: "loading" }, `Classifying ${messages.length} messages…`));
   try {
     const res = await fetch("/predict/batch", {
@@ -149,7 +150,10 @@ batchForm.addEventListener("submit", async (e) => {
       batchResult.replaceChildren(el("p", { className: "error", role: "alert" }, "Could not reach the server. Is it running?"));
     }
   } finally {
-    if (requestId === latestBatch) updateBatchControls();
+    if (requestId === latestBatch) {
+      batchResult.removeAttribute("aria-busy");
+      updateBatchControls();
+    }
   }
 });
 

@@ -79,3 +79,4 @@ footer a { color: inherit; }
 .batch-table td.num { font-variant-numeric: tabular-nums; }
 .batch-table tr.flagged td { background: var(--warn-soft); }
 button.secondary { font: inherit; font-weight: 600; color: var(--accent); background: var(--accent-soft); border: 0; border-radius: 8px; padding: 8px 16px; cursor: pointer; }
+label.file { display: inline-flex; align-items: center; gap: 8px; font-weight: 400; font-size: .85rem; color: var(--muted); margin: 0; }
