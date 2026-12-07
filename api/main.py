@@ -5,6 +5,7 @@ import logging
 import os
 import time
 from pathlib import Path
+from urllib.parse import quote
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -91,7 +92,10 @@ def create_app(backend: str | None = None, model_path: str | None = None, meta_p
         start = time.perf_counter()
         response = await call_next(request)
         response.headers.update(SECURITY_HEADERS)
-        log.info("%s %s %s %.1fms", request.method, request.url.path, response.status_code, (time.perf_counter() - start) * 1000)
+        # The path is client input: percent-encode it (as uvicorn's access log does) so control and
+        # bidi characters such as %1b or %e2%80%ae cannot rewrite the operator's terminal.
+        path = quote(request.scope["path"])
+        log.info("%s %s %s %.1fms", request.method, path, response.status_code, (time.perf_counter() - start) * 1000)
         return response
 
     @app.exception_handler(StarletteHTTPException)
