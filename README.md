@@ -55,8 +55,9 @@ test set single-use. Use `ml.evaluate` to inspect the frozen report. Don't clear
 to tune or rerun the official test.
 
 Retraining also writes `model_meta.json` **without** `review_threshold`, so the server would
-start degraded (`/predict` returns 503) until a new threshold is chosen on validation data by
-the method in `docs/model.md`. Restoring the shipped files avoids this.
+start degraded (`/predict` returns 503). Fix it with
+`.\.venv\Scripts\python.exe -m ml.review_threshold --write-meta`, which reapplies the documented
+validation rule (it reproduces the shipped 0.4358 exactly). Restoring the shipped files also works.
 
 ## Batch triage
 
