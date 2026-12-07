@@ -7,6 +7,7 @@ SHA-256 `69a1f667…7226`) has not changed since v1.0.
 ## Unreleased: solo hardening (D16, D17)
 - **Security:** web dependencies upgraded after `pip-audit` (FastAPI 0.165.2 / Starlette 1.10.0,
   pytest 9.2.0); no known vulnerabilities (#64, D17). CI actions pinned to commit SHAs (#65).
+  The test client now uses `httpx2`, Starlette's named successor to `httpx` (#67).
 - **Security:** request bodies are capped while streaming, so chunked uploads can't be buffered
   without limit (#63). Every response now carries a strict CSP, nosniff, no framing and no
   referrer (#59).
