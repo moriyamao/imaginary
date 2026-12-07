@@ -35,9 +35,10 @@
     <form id="batch-form" class="batch">
       <h2>Batch triage</h2>
       <p class="sub">Paste one message per line, or load a <code>.txt</code> (one per line) or <code>.csv</code> with a <code>text</code> column. Up to 100 messages. Nothing is stored.</p>
+      <label for="batch-text">Messages (one per line)</label>
       <textarea id="batch-text" rows="5" placeholder="One customer message per line"></textarea>
       <div class="row">
-        <input id="batch-file" type="file" accept=".txt,.csv,text/plain,text/csv">
+        <label class="file">Or load a file <input id="batch-file" type="file" accept=".txt,.csv,text/plain,text/csv"></label>
         <span id="batch-count" class="count">0 / 100</span>
       </div>
       <button id="batch-submit" type="submit" disabled>Run batch</button>

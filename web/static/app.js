@@ -128,6 +128,7 @@ function renderResult(data, text) {
 async function classify(text) {
   const requestId = ++latestRequest;
   submitEl.disabled = true;
+  resultEl.setAttribute("aria-busy", "true");
   show(el("p", { className: "loading" }, "Classifying…"));
   try {
     const res = await fetch("/predict", {
@@ -148,6 +149,7 @@ async function classify(text) {
       show(el("p", { className: "error", role: "alert" }, "Could not reach the server. Is it running?"));
     }
   } finally {
+    if (requestId === latestRequest) resultEl.removeAttribute("aria-busy");
     updateControls();
   }
 }
