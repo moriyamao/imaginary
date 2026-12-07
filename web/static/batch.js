@@ -12,37 +12,6 @@ const batchResult = document.getElementById("batch-result");
 let fileMessages = null;
 let latestBatch = 0;
 
-// Minimal RFC 4180 parser: quoted fields, "" escapes, commas and newlines inside quotes.
-function parseCsv(source) {
-  const rows = [];
-  let row = [], field = "", quoted = false;
-  for (let i = 0; i < source.length; i++) {
-    const c = source[i];
-    if (quoted) {
-      if (c === '"' && source[i + 1] === '"') { field += '"'; i++; }
-      else if (c === '"') quoted = false;
-      else field += c;
-    } else if (c === '"') quoted = true;
-    else if (c === ",") { row.push(field); field = ""; }
-    else if (c === "\n" || c === "\r") {
-      if (c === "\r" && source[i + 1] === "\n") i++;
-      row.push(field); rows.push(row); row = []; field = "";
-    } else field += c;
-  }
-  if (field !== "" || row.length) { row.push(field); rows.push(row); }
-  return rows;
-}
-
-function messagesFromCsv(source) {
-  const rows = parseCsv(source.replace(/^﻿/, ""));
-  const header = (rows.shift() || []).map((h) => h.trim().toLowerCase());
-  const col = header.indexOf("text");
-  if (col === -1) throw new Error('The CSV needs a column named "text".');
-  return rows.map((r) => r[col] ?? "");
-}
-
-const nonBlank = (lines) => lines.filter((m) => m.trim() !== "");
-
 function currentMessages() {
   return fileMessages ?? nonBlank(batchText.value.split(/\r?\n/));
 }
@@ -72,13 +41,6 @@ batchFile.addEventListener("change", async () => {
   batchFile.value = "";
   updateBatchControls();
 });
-
-function csvCell(value) {
-  let s = String(value);
-  // Spreadsheets run cells starting with = + - @ as formulas; customer text must stay text.
-  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
-  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-}
 
 function downloadCsv(messages, results) {
   const lines = [["row", "text", "label", "score", "queue", "needs_review", "evidence"].join(",")];

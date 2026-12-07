@@ -38,6 +38,7 @@ There's a 3-minute walkthrough in [docs/demo.md](docs/demo.md).
 | Task | Command |
 |---|---|
 | Run all tests | `.\.venv\Scripts\python.exe -m pytest` |
+| Run the web UI unit tests (needs Node) | `node --test web/tests` |
 | Serve the stub instead of the model | `$env:MODEL_BACKEND = "stub"; .\.venv\Scripts\python.exe -m uvicorn api.main:app --port 8000` |
 | Show the frozen evaluation | `.\.venv\Scripts\python.exe -m ml.evaluate` |
 | Out-of-domain check (downloads CLINC150, hash-checked) | `.\.venv\Scripts\python.exe -m ml.oos_eval` |
