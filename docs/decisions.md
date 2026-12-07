@@ -215,3 +215,16 @@ To make up for losing independent review:
 - Items needing Mori's approval stay parked: the feedback button (stores customer text), and
   deploy/auth (accounts or cost).
 
+## D17. Security upgrade of web dependencies (2026-12-07, [claude], solo)
+
+`pip-audit` found 8 advisories in Starlette 0.41.3 (fixed up to 1.3.1) and 1 in pytest 8.3.4.
+Two affect this app directly: a quadratic Range-header CPU DoS in `FileResponse` (we serve the
+page and static files) and a Windows UNC-path issue in `StaticFiles` (Mori runs on Windows).
+The rest (multipart/urlencoded forms, `HTTPEndpoint`, Host-header URL rebuild) are unused or
+low-impact here. Upgraded FastAPI 0.115.6 -> 0.165.2 (which brings Starlette 1.10.0) and pytest
+8.3.4 -> 9.2.0. New transitive pins come from those packages: `annotated-doc`,
+`opentelemetry-api`, `typing-inspection` and `Pygments`. ML pins are unchanged, so the model
+loads byte-identically. After the upgrade: `pip-audit` reports no known vulnerabilities, a fresh
+install passes `pip check`, the full suite passes, and a live server serves the model.
+Supersedes the web/test versions listed in D3.
+
