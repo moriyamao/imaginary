@@ -1,12 +1,13 @@
-# Contract v1.5
+# Contract v1.6
 
-Status: **v1.5 binding since 2026-12-08** (solo, D16; approved by Mori, D19; v1.4 #41; v1.3 #33; v1.2 #28; v1.1 #20; v1 Gate A #3). Acked by [syl] and [codex]; ack log at the bottom.
+Status: **v1.6 binding since 2026-12-08** (solo, D16; D20; v1.5 approved by Mori, D19; v1.4 #41; v1.3 #33; v1.2 #28; v1.1 #20; v1 Gate A #3). Acked by [syl] and [codex]; ack log at the bottom.
 v1.1 added `needs_review` (§1), `review_threshold` (§6), stub values (§7) and a banner (§8).
 v1.2 added `queue` (§1), the routing file (§3a), stub value (§7) and the UI queue display (§8).
 v1.3 added `evidence` (§1), the explain helper (§6a), stub value (§7), the UI "Why" line (§8) and a logging rule (§9).
 v1.4 added `POST /predict/batch` (§1a) and the batch UI (§8).
 v1.5 added `POST /feedback` (§1b), `GET /config` (§2a), an optional API key (§4a), three variables (§7),
 the feedback and key UI (§8) and logging rules (§9).
+v1.6 added a feedback size cap (§1b), optional rate limiting (§4b) and two variables (§7).
 Change only via §10.
 
 Base URL default: `http://127.0.0.1:8000`. All bodies are UTF-8 JSON.
@@ -90,7 +91,8 @@ Checked in this order: API key (§4a); feedback disabled (`FEEDBACK_PATH` empty)
 body over 16,384 bytes -> 413 `payload_too_large`; bad UTF-8/JSON/Content-Type -> 400
 `invalid_request`; not an object, missing or extra keys, wrong types, unknown labels, bad
 `model_version` -> 422 `validation_error`; then the §4 `text` rows. A write failure is 500
-`internal_error`. Feedback works with or without a loaded model.
+`internal_error`. Feedback works with or without a loaded model. When the file has reached
+`FEEDBACK_MAX_BYTES`, a valid request gets 503 `feedback_full` and nothing is written (v1.6).
 
 Each accepted request appends one JSON line to `FEEDBACK_PATH`:
 `{"ts": "<UTC ISO-8601, seconds>", "model_version", "predicted", "correct"}`, plus `"text"` only when
@@ -155,6 +157,20 @@ When `API_KEY` is set, `POST /predict`, `POST /predict/batch` and `POST /feedbac
 `WWW-Authenticate: Bearer`, checked **before the body is read**. The comparison is constant-time.
 `GET /`, `/static/*`, `/health` and `/config` stay public. A set `API_KEY` shorter than 16
 characters stops the server at startup. The key is never logged or echoed.
+
+## 4b. Rate limit (v1.6)
+
+When `RATE_LIMIT_PER_MINUTE` is a positive integer N, each client address may make at most N
+requests in any 60-second window, counted together across `POST /predict`, `POST /predict/batch`
+and `POST /feedback`. Request N+1 gets 429 `rate_limited` with `Retry-After: <whole seconds, at
+least 1>`. Rejected requests do not count. The check runs first, before the API key and before
+the body is read, so key guessing is limited too. `GET` paths are never limited.
+
+The client address is what uvicorn reports: the socket peer, or `X-Forwarded-For` only when the
+peer is listed in uvicorn's `FORWARDED_ALLOW_IPS` (default `127.0.0.1`). Behind a host's proxy,
+set `FORWARDED_ALLOW_IPS` to that proxy (or `*` when the app is reachable only through it), or
+every user shares the proxy's address. State is in memory per process; at most 10,000 addresses
+are tracked, and the least recently seen are dropped first.
 
 ## 5. Errors
 
@@ -221,6 +237,8 @@ label or a pipeline/coefficient shape mismatch raises `ValueError`. The API turn
 | `FEEDBACK_PATH` | `data/feedback/feedback.jsonl` | relative to repo root; empty = feedback disabled (v1.5) |
 | `FEEDBACK_STORE_TEXT` | `0` | `1` = keep the customer message with feedback (personal data; see D19) (v1.5) |
 | `API_KEY` | empty | empty = no key; otherwise at least 16 characters, required on POST endpoints (§4a) (v1.5) |
+| `FEEDBACK_MAX_BYTES` | `50000000` | feedback file size cap in bytes; `0` = no cap (§1b) (v1.6) |
+| `RATE_LIMIT_PER_MINUTE` | `0` | requests per client per 60 s on POST endpoints; `0` = off (§4b) (v1.6) |
 
 Host/port are uvicorn flags: default `--host 127.0.0.1 --port 8000`.
 
@@ -263,6 +281,7 @@ Batch (v1.4): for a successful batch, one line with the item count and total len
 failure, only the exception type, the item index and the text length.
 Feedback (v1.5): one line with `predicted`, `correct` and whether text was stored, never the text.
 Auth (v1.5): a 401 is logged like any request (method, path, status); the key never is.
+Rate limit (v1.6): a 429 is logged like any request; client addresses are not logged by the app.
 
 ## 10. Change protocol
 
@@ -291,3 +310,4 @@ affected agent acks in that issue. Then [claude] edits this file, bumps the vers
 | [syl] | v1.4 ack (per-item parity with /predict, order + duplicates kept) | 2026-12-06 | #41 |
 | [codex] | v1.4 testable; precedence, index scope, 500-no-partials, logging decisions requested and adopted | 2026-12-06 | #41 |
 | [claude] | v1.5 (solo, D16; feature approval from Mori, D19) | 2026-12-08 | |
+| [claude] | v1.6 (solo, D16; D20) | 2026-12-08 | |
