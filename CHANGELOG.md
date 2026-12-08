@@ -5,6 +5,9 @@ Contract versions refer to [docs/contract.md](docs/contract.md); decisions (Dn) 
 SHA-256 `69a1f667…7226`) has not changed since v1.0.
 
 ## Unreleased: solo hardening (D16, D17)
+- **Feedback (contract v1.5, D19):** `POST /feedback` records whether a prediction was right.
+  It stores labels only unless `FEEDBACK_STORE_TEXT=1`, with no IP or session. `GET /config` tells
+  the page which features are on (#87).
 - **Security:** web dependencies upgraded after `pip-audit` (FastAPI 0.165.2 / Starlette 1.10.0,
   pytest 9.2.0); no known vulnerabilities (#64, D17). CI actions pinned to commit SHAs (#65).
   The test client now uses `httpx2`, Starlette's named successor to `httpx` (#67).

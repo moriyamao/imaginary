@@ -3,7 +3,9 @@
 import json
 import logging
 import os
+import threading
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import quote
 
@@ -14,12 +16,14 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from api.model import REPO_ROOT, ROUTES, JoblibModel, ModelLoadError, StubModel
+from api.model import CONTRACT_LABELS, REPO_ROOT, ROUTES, JoblibModel, ModelLoadError, StubModel
 
 MAX_BODY_BYTES = 16_384
 MAX_TEXT_CHARS = 1000
 MAX_BATCH_BODY_BYTES = 131_072
 MAX_BATCH_ITEMS = 100
+MAX_MODEL_VERSION_CHARS = 100
+LABELS = frozenset(CONTRACT_LABELS)
 WEB_DIR = REPO_ROOT / "web"
 HTTP_ERROR_CODES = {404: "not_found", 405: "method_not_allowed"}
 # Same-origin page with no inline code: lock everything else down.
@@ -81,6 +85,12 @@ def create_app(backend: str | None = None, model_path: str | None = None, meta_p
         REPO_ROOT / (model_path or os.getenv("MODEL_PATH", "ml/artifacts/model.joblib")),
         REPO_ROOT / (meta_path or os.getenv("MODEL_META_PATH", "ml/artifacts/model_meta.json")),
     )
+
+    # Contract v1.5 §1b: feedback appends JSON lines; the customer text is kept only if opted in.
+    feedback_setting = os.getenv("FEEDBACK_PATH", "data/feedback/feedback.jsonl").strip()
+    feedback_path = REPO_ROOT / feedback_setting if feedback_setting else None
+    store_text = os.getenv("FEEDBACK_STORE_TEXT", "0").strip() == "1"
+    feedback_lock = threading.Lock()
 
     app = FastAPI(title="imaginary", docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -211,6 +221,60 @@ def create_app(backend: str | None = None, model_path: str | None = None, meta_p
             return err
         log.info("predict_batch count=%d total_len=%d", len(texts), sum(map(len, texts)))
         return {"results": results}
+
+    @app.get("/config")
+    def config():
+        return {
+            "auth_required": False,
+            "feedback": feedback_path is not None,
+            "feedback_stores_text": feedback_path is not None and store_text,
+        }
+
+    def append_feedback(line: str) -> None:
+        with feedback_lock:
+            feedback_path.parent.mkdir(parents=True, exist_ok=True)
+            with feedback_path.open("a", encoding="utf-8", newline="\n") as f:
+                f.write(line)
+
+    @app.post("/feedback")
+    async def feedback(request: Request):
+        if feedback_path is None:
+            return error(404, "not_found", "Not Found")
+        payload, err = await read_json(request, MAX_BODY_BYTES)
+        if err:
+            return err
+        required = {"predicted", "correct", "model_version"}
+        if (
+            not isinstance(payload, dict)
+            or not required <= set(payload) <= required | {"text"}
+            or not all(isinstance(payload[k], str) for k in required)
+            or payload["predicted"] not in LABELS
+            or payload["correct"] not in LABELS
+            or not 1 <= len(payload["model_version"]) <= MAX_MODEL_VERSION_CHARS
+        ):
+            return error(422, "validation_error",
+                         'body must be {"predicted": label, "correct": label, "model_version": string, "text"?: string}')
+        text = payload.get("text")
+        if "text" in payload:
+            if not isinstance(text, str):
+                return error(422, "validation_error", "text must be a string")
+            if err := check_text(text, ""):
+                return err
+        record = {
+            "ts": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "model_version": payload["model_version"],
+            "predicted": payload["predicted"],
+            "correct": payload["correct"],
+        }
+        if store_text and text is not None:
+            record["text"] = text
+        try:
+            await run_in_threadpool(append_feedback, json.dumps(record, ensure_ascii=False) + "\n")
+        except OSError as exc:
+            log.error("feedback write failed: %s", type(exc).__name__)
+            return error(500, "internal_error", "feedback could not be stored")
+        log.info("feedback predicted=%s correct=%s text_stored=%s", record["predicted"], record["correct"], "text" in record)
+        return JSONResponse(status_code=201, content={"stored": True, "text_stored": "text" in record})
 
     @app.get("/", include_in_schema=False)
     def index():
