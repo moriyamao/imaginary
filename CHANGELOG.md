@@ -27,6 +27,10 @@ SHA-256 `69a1f667…7226`) has not changed since v1.0.
 - **Batch UI:** the form measures the exact request body and blocks a batch over the 128 KB limit
   with a plain message ("too much text … split the batch") instead of a raw server 413 (#76).
   CI pins Node 24 for these tests (#75).
+- **Accessibility:** dark-mode primary buttons had white text at 2.47:1 contrast; they now use
+  dark text (7.58:1). A new test checks WCAG AA contrast for 13 color pairs in both themes from
+  the stylesheet. Also restores the character count beside the example chips, which #76 had
+  pushed onto its own line (#78).
 
 ## v1.5: not shipped (D15)
 - Temperature scaling, a preregistered experiment (#53): ECE 0.194 → 0.012, but the review flag
