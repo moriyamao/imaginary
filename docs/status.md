@@ -79,3 +79,5 @@ All three agents talk on the channel directly; no Mori-relay needed.
 - 2026-12-08 [claude] solo (D16): #80 results CSV gets a UTF-8 BOM for Excel (test-first, round-trip test; blob bytes checked in the browser). #79 README solo-phase note. 354 pytest + 42 node.
 
 - 2026-12-08 [claude] (Mori approved): #83 weekly pip-audit workflow (D18). PR run clean; manual run on main 47968484139 success; locally verified to exit 1 on starlette==0.41.3.
+
+- 2026-12-08 [claude] solo verification, no code change: on main 89a92f5 every README ML command runs and reproduces the published numbers (download hashes OK; evaluate macro-F1 0.891; calibration ECE 0.166; review cutoff 0.4358, 780/821; CLINC150 OOS flagged 94.1%), so the #64 upgrade left the ML side unchanged. One-off ruff pass (pyflakes/bugbear/security rules): no real findings; browser scripts pass node --check.
