@@ -1,5 +1,4 @@
 """Contract v1.6 §1b/§7: FEEDBACK_MAX_BYTES caps the feedback file (written before the implementation)."""
-import json
 import logging
 import threading
 
