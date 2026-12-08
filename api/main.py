@@ -3,9 +3,12 @@
 import hmac
 import json
 import logging
+import math
 import os
 import threading
 import time
+from collections import OrderedDict, deque
+from collections.abc import Callable
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import quote
@@ -27,6 +30,8 @@ MAX_MODEL_VERSION_CHARS = 100
 LABELS = frozenset(CONTRACT_LABELS)
 MIN_API_KEY_CHARS = 16
 DEFAULT_FEEDBACK_MAX_BYTES = 50_000_000
+RATE_WINDOW_SECONDS = 60
+RATE_LIMIT_MAX_CLIENTS = 10_000
 WEB_DIR = REPO_ROOT / "web"
 HTTP_ERROR_CODES = {404: "not_found", 405: "method_not_allowed"}
 # Same-origin page with no inline code: lock everything else down.
@@ -81,7 +86,12 @@ def load_model(backend: str, model_path: Path, meta_path: Path):
     return model
 
 
-def create_app(backend: str | None = None, model_path: str | None = None, meta_path: str | None = None) -> FastAPI:
+def create_app(
+    backend: str | None = None,
+    model_path: str | None = None,
+    meta_path: str | None = None,
+    clock: Callable[[], float] | None = None,
+) -> FastAPI:
     logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO").upper())
     model = load_model(
         backend or os.getenv("MODEL_BACKEND", "joblib"),
@@ -108,6 +118,14 @@ def create_app(backend: str | None = None, model_path: str | None = None, meta_p
     if api_key and len(api_key) < MIN_API_KEY_CHARS:
         raise RuntimeError(f"API_KEY must be at least {MIN_API_KEY_CHARS} characters (or empty to disable)")
     api_key_bytes = api_key.encode("utf-8")
+
+    # Contract v1.6 section 4b: optional per-client sliding-window limit on the POST endpoints.
+    raw_limit = os.getenv("RATE_LIMIT_PER_MINUTE", "").strip()
+    if raw_limit and not (raw_limit.isascii() and raw_limit.isdigit()):
+        raise RuntimeError("RATE_LIMIT_PER_MINUTE must be a whole number of requests (0 = off)")
+    rate_limit = int(raw_limit or 0)
+    clock = clock or time.monotonic
+    recent: OrderedDict[str, deque] = OrderedDict()  # client address -> times of counted requests
 
     app = FastAPI(title="imaginary", docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -141,6 +159,30 @@ def create_app(backend: str | None = None, model_path: str | None = None, meta_p
         if model is None:
             return {"status": "degraded", "model_loaded": False, "model_version": None}
         return {"status": "ok", "model_loaded": True, "model_version": model.version}
+
+    def rate_limited(request: Request):
+        """Contract section 4b. Returns a 429 response, or None after counting the request.
+        Handlers are async and this has no await, so it runs atomically on the event loop."""
+        if not rate_limit:
+            return None
+        now = clock()
+        host = request.client.host if request.client else ""
+        if host in recent:
+            recent.move_to_end(host)  # most recently seen goes last
+        else:
+            recent[host] = deque()
+            while len(recent) > RATE_LIMIT_MAX_CLIENTS:
+                recent.popitem(last=False)
+        stamps = recent[host]
+        while stamps and stamps[0] <= now - RATE_WINDOW_SECONDS:
+            stamps.popleft()
+        if len(stamps) >= rate_limit:
+            wait = max(1, math.ceil(stamps[0] + RATE_WINDOW_SECONDS - now))
+            response = error(429, "rate_limited", f"too many requests; try again in {wait} s")
+            response.headers["Retry-After"] = str(wait)
+            return response
+        stamps.append(now)
+        return None
 
     def unauthorized(request: Request):
         """Contract section 4a. Returns a 401 response, or None when no key is set or it matches."""
@@ -210,6 +252,8 @@ def create_app(backend: str | None = None, model_path: str | None = None, meta_p
 
     @app.post("/predict")
     async def predict(request: Request):
+        if denied := rate_limited(request):
+            return denied
         if denied := unauthorized(request):
             return denied
         payload, err = await read_json(request, MAX_BODY_BYTES)
@@ -231,6 +275,8 @@ def create_app(backend: str | None = None, model_path: str | None = None, meta_p
 
     @app.post("/predict/batch")
     async def predict_batch(request: Request):
+        if denied := rate_limited(request):
+            return denied
         if denied := unauthorized(request):
             return denied
         payload, err = await read_json(request, MAX_BATCH_BODY_BYTES)
@@ -280,6 +326,8 @@ def create_app(backend: str | None = None, model_path: str | None = None, meta_p
 
     @app.post("/feedback")
     async def feedback(request: Request):
+        if denied := rate_limited(request):
+            return denied
         if denied := unauthorized(request):
             return denied
         if feedback_path is None:
