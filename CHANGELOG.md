@@ -31,6 +31,8 @@ SHA-256 `69a1f667…7226`) has not changed since v1.0.
   dark text (7.58:1). A new test checks WCAG AA contrast for 13 color pairs in both themes from
   the stylesheet. Also restores the character count beside the example chips, which #76 had
   pushed onto its own line (#78).
+- **Batch download:** the results CSV starts with a UTF-8 BOM, so Excel on Windows shows accents
+  and emoji correctly; re-uploading the file still works (#80).
 
 ## v1.5: not shipped (D15)
 - Temperature scaling, a preregistered experiment (#53): ECE 0.194 → 0.012, but the review flag
