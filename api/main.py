@@ -26,6 +26,7 @@ MAX_BATCH_ITEMS = 100
 MAX_MODEL_VERSION_CHARS = 100
 LABELS = frozenset(CONTRACT_LABELS)
 MIN_API_KEY_CHARS = 16
+DEFAULT_FEEDBACK_MAX_BYTES = 50_000_000
 WEB_DIR = REPO_ROOT / "web"
 HTTP_ERROR_CODES = {404: "not_found", 405: "method_not_allowed"}
 # Same-origin page with no inline code: lock everything else down.
@@ -93,6 +94,14 @@ def create_app(backend: str | None = None, model_path: str | None = None, meta_p
     feedback_path = REPO_ROOT / feedback_setting if feedback_setting else None
     store_text = os.getenv("FEEDBACK_STORE_TEXT", "0").strip() == "1"
     feedback_lock = threading.Lock()
+    # Contract v1.6: a size cap so a public deployment cannot be filled up through /feedback.
+    raw_cap = os.getenv("FEEDBACK_MAX_BYTES", "").strip()
+    if not raw_cap:
+        feedback_max_bytes = DEFAULT_FEEDBACK_MAX_BYTES
+    elif raw_cap.isascii() and raw_cap.isdigit():
+        feedback_max_bytes = int(raw_cap)
+    else:
+        raise RuntimeError("FEEDBACK_MAX_BYTES must be a whole number of bytes (0 = no cap)")
 
     # Contract v1.5 section 4a: optional key on the POST endpoints. Fail closed on a weak key.
     api_key = os.getenv("API_KEY", "")
@@ -254,11 +263,20 @@ def create_app(backend: str | None = None, model_path: str | None = None, meta_p
             "feedback_stores_text": feedback_path is not None and store_text,
         }
 
-    def append_feedback(line: str) -> None:
+    def append_feedback(line: str) -> bool:
+        """Append one record; False, with nothing written, once the file has reached the cap."""
         with feedback_lock:
             feedback_path.parent.mkdir(parents=True, exist_ok=True)
+            if feedback_max_bytes:
+                try:
+                    size = feedback_path.stat().st_size
+                except FileNotFoundError:
+                    size = 0
+                if size >= feedback_max_bytes:
+                    return False
             with feedback_path.open("a", encoding="utf-8", newline="\n") as f:
                 f.write(line)
+            return True
 
     @app.post("/feedback")
     async def feedback(request: Request):
@@ -295,10 +313,13 @@ def create_app(backend: str | None = None, model_path: str | None = None, meta_p
         if store_text and text is not None:
             record["text"] = text
         try:
-            await run_in_threadpool(append_feedback, json.dumps(record, ensure_ascii=False) + "\n")
+            stored = await run_in_threadpool(append_feedback, json.dumps(record, ensure_ascii=False) + "\n")
         except OSError as exc:
             log.error("feedback write failed: %s", type(exc).__name__)
             return error(500, "internal_error", "feedback could not be stored")
+        if not stored:
+            log.warning("feedback full: the %d-byte limit is reached, nothing written", feedback_max_bytes)
+            return error(503, "feedback_full", "feedback storage is full; this answer was not saved")
         log.info("feedback predicted=%s correct=%s text_stored=%s", record["predicted"], record["correct"], "text" in record)
         return JSONResponse(status_code=201, content={"stored": True, "text_stored": "text" in record})
 
