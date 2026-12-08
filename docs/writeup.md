@@ -222,6 +222,10 @@ carried a written self-review naming what was and wasn't verified.
   Windows shows accents and emoji instead of mojibake. A downloaded file still loads back into the
   batch form (#80).
 
+- **Weekly dependency audit (D18, approved by Mori):** a scheduled `pip-audit` job checks the
+  pinned requirements every Monday, on demand, and on PRs that change them. I confirmed it fails
+  on a known-vulnerable pin and passes on main (#83).
+
 The suite is now 354 Python tests (plus one opt-in data test) and 42 JavaScript tests.
 
 ## Limitations
