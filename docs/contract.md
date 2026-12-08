@@ -166,11 +166,14 @@ and `POST /feedback`. Request N+1 gets 429 `rate_limited` with `Retry-After: <wh
 least 1>`. Rejected requests do not count. The check runs first, before the API key and before
 the body is read, so key guessing is limited too. `GET` paths are never limited.
 
-The client address is what uvicorn reports: the socket peer, or `X-Forwarded-For` only when the
-peer is listed in uvicorn's `FORWARDED_ALLOW_IPS` (default `127.0.0.1`). Behind a host's proxy,
-set `FORWARDED_ALLOW_IPS` to that proxy (or `*` when the app is reachable only through it), or
-every user shares the proxy's address. State is in memory per process; at most 10,000 addresses
-are tracked, and the least recently seen are dropped first.
+The client address is what uvicorn reports: the socket peer, or an `X-Forwarded-For` entry only
+when the peer is listed in uvicorn's `FORWARDED_ALLOW_IPS` (default `127.0.0.1`). Behind a host's
+proxy, set `FORWARDED_ALLOW_IPS` to the proxy's addresses or networks (CIDR); uvicorn then takes
+the rightmost entry the proxy did not vouch for. Do not use `*` with this limit: uvicorn then takes
+the leftmost entry, which the client writes itself, so every request can claim a new budget. If
+the proxy's addresses are unknown, leave `FORWARDED_ALLOW_IPS` alone: every user then shares the
+proxy's address and the limit works as one site-wide budget. State is in memory per process; at
+most 10,000 addresses are tracked, and the least recently seen are dropped first.
 
 ## 5. Errors
 
