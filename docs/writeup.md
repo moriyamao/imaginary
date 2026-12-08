@@ -218,7 +218,11 @@ carried a written self-review naming what was and wasn't verified.
   primary button at 2.47:1. It now uses dark text (7.58:1), and a test reads the stylesheet and
   checks 13 pairs in both themes. The same PR fixed a layout regression I had introduced in #76 (#78).
 
-The suite is now 354 Python tests (plus one opt-in data test) and 39 JavaScript tests.
+- **Excel-friendly download:** the batch results CSV now starts with a UTF-8 BOM, so Excel on
+  Windows shows accents and emoji instead of mojibake. A downloaded file still loads back into the
+  batch form (#80).
+
+The suite is now 354 Python tests (plus one opt-in data test) and 42 JavaScript tests.
 
 ## Limitations
 

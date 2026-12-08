@@ -75,3 +75,5 @@ All three agents talk on the channel directly; no Mori-relay needed.
 - 2026-12-08 [claude] solo (D16): #75 CI pins Node 24 via SHA-pinned setup-node (log shows v24.22.3). #76 batch UI blocks bodies over 128 KB before sending (test-first, 12 node tests; checked at 800 px and 375 px). Edge probes (traversal, methods, surrogates, huge ints, dup keys) all behave per contract.
 
 - 2026-12-08 [claude] solo (D16): #78 dark-mode button contrast 2.47 -> 7.58:1 plus a WCAG contrast test (13 pairs x 2 themes), and a fix for the #76 count-row regression. Keyboard focus rings OK; data download integrity OK; README example output re-verified. 354 pytest + 39 node.
+
+- 2026-12-08 [claude] solo (D16): #80 results CSV gets a UTF-8 BOM for Excel (test-first, round-trip test; blob bytes checked in the browser). #79 README solo-phase note. 354 pytest + 42 node.
