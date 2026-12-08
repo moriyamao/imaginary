@@ -87,3 +87,25 @@ test("batchTooLarge matches the server's 131,072-byte cap", () => {
   assert.equal(lib.batchTooLarge(exact), false);
   assert.equal(lib.batchTooLarge([exact[0] + "x"]), true);
 });
+
+const RESULT = { label: "card_arrival", score: 0.42, queue: "cards", needs_review: true, evidence: ["card", "arrived"] };
+
+test("resultsCsv starts with a UTF-8 BOM so Excel on Windows reads accents and emoji", () => {
+  const csv = lib.resultsCsv(["Café card 💳"], [RESULT]);
+  assert.equal(csv.charCodeAt(0), 0xfeff);
+  assert.equal(csv.slice(1).split("\r\n")[0], "row,text,label,score,queue,needs_review,evidence");
+  assert.equal(csv.slice(1).split("\r\n")[1], "1,Café card 💳,card_arrival,0.42,cards,true,card | arrived");
+  assert.ok(csv.endsWith("\r\n"));
+});
+
+test("resultsCsv keeps the formula guard and quoting", () => {
+  const csv = lib.resultsCsv(['=HYPERLINK("x")', "a,b\nc"], [RESULT, RESULT]);
+  const rows = lib.parseCsv(csv.slice(1));
+  assert.equal(rows[1][1], `'=HYPERLINK("x")`);
+  assert.equal(rows[2][1], "a,b\nc");
+});
+
+test("a downloaded results file loads back into the batch form unchanged", () => {
+  const messages = ["Café card 💳", "a,b\nc", "plain"];
+  assert.deepEqual(lib.messagesFromCsv(lib.resultsCsv(messages, messages.map(() => RESULT))), messages);
+});

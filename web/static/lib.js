@@ -82,8 +82,19 @@ function csvCell(value) {
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
+// The batch results download. The BOM makes Excel on Windows read the file as UTF-8 (without it,
+// accented text and emoji are shown as mojibake); messagesFromCsv strips it again on re-upload.
+function resultsCsv(messages, results) {
+  const lines = [["row", "text", "label", "score", "queue", "needs_review", "evidence"].join(",")];
+  results.forEach((r, i) => {
+    lines.push([i + 1, messages[i], r.label, r.score, r.queue, r.needs_review, r.evidence.join(" | ")]
+      .map(csvCell).join(","));
+  });
+  return "﻿" + lines.join("\r\n") + "\r\n";
+}
+
 // Node (tests) sees module.exports; the browser just gets the globals above.
 if (typeof module !== "undefined") {
   module.exports = { pretty, pct, charCount, QUEUE_NAMES, evidenceRanges, parseCsv, messagesFromCsv, nonBlank, csvCell,
-    MAX_BATCH_BYTES, batchBodyBytes, batchTooLarge };
+    MAX_BATCH_BYTES, batchBodyBytes, batchTooLarge, resultsCsv };
 }

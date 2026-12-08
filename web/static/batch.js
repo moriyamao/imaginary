@@ -47,12 +47,7 @@ batchFile.addEventListener("change", async () => {
 });
 
 function downloadCsv(messages, results) {
-  const lines = [["row", "text", "label", "score", "queue", "needs_review", "evidence"].join(",")];
-  results.forEach((r, i) => {
-    lines.push([i + 1, messages[i], r.label, r.score, r.queue, r.needs_review, r.evidence.join(" | ")]
-      .map(csvCell).join(","));
-  });
-  const url = URL.createObjectURL(new Blob([lines.join("\r\n") + "\r\n"], { type: "text/csv" }));
+  const url = URL.createObjectURL(new Blob([resultsCsv(messages, results)], { type: "text/csv;charset=utf-8" }));
   const link = el("a", { href: url, download: "triage-results.csv" });
   document.body.append(link);
   link.click();
