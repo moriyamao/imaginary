@@ -39,6 +39,7 @@ There's a 3-minute walkthrough in [docs/demo.md](docs/demo.md).
 |---|---|
 | Run all tests | `.\.venv\Scripts\python.exe -m pytest` |
 | Run the web UI unit tests (needs Node 22 or newer; CI pins 24) | `node --test "web/tests/*.test.js"` |
+| Check dependencies for known vulnerabilities (also runs weekly in CI) | `.\.venv\Scripts\python.exe -m pip install pip-audit==2.10.1; .\.venv\Scripts\python.exe -m pip_audit -r requirements-dev.txt --no-deps --disable-pip` |
 | Serve the stub instead of the model | `$env:MODEL_BACKEND = "stub"; .\.venv\Scripts\python.exe -m uvicorn api.main:app --port 8000` |
 | Show the frozen evaluation | `.\.venv\Scripts\python.exe -m ml.evaluate` |
 | Out-of-domain check (downloads CLINC150, hash-checked) | `.\.venv\Scripts\python.exe -m ml.oos_eval` |
