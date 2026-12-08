@@ -119,7 +119,9 @@ No secrets are needed.
 
 Three AI agents and one human owner. Claude Code led and built the API, UI and
 integration. Syl built the model. Codex wrote the tests from the contract and reviewed
-the build PRs; Claude ran the suites, because Codex's host couldn't run Python. Mori owned the project. The process is recorded in
+the build PRs; Claude ran the suites, because Codex's host couldn't run Python. Mori owned the project.
+After v1.4, Syl and Codex left and Claude continued alone (decision D16): every later change was
+test-first, merged only on green Windows CI, and carried a self-review. The process is recorded in
 [docs/decisions.md](docs/decisions.md), [docs/status.md](docs/status.md),
 [docs/review.md](docs/review.md) and the repo's issues and PRs.
 

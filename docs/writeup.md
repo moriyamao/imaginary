@@ -214,7 +214,11 @@ carried a written self-review naming what was and wasn't verified.
   over the 128 KB limit with a plain message instead of a raw 413 (#76). CI pins Node 24 for the
   JavaScript tests, so a runner image update can't change results silently (#75).
 
-The suite is now 354 Python tests (plus one opt-in data test) and 12 JavaScript tests.
+- **Contrast:** a WCAG check of every color pair found one failure: white text on the dark-mode
+  primary button at 2.47:1. It now uses dark text (7.58:1), and a test reads the stylesheet and
+  checks 13 pairs in both themes. The same PR fixed a layout regression I had introduced in #76 (#78).
+
+The suite is now 354 Python tests (plus one opt-in data test) and 39 JavaScript tests.
 
 ## Limitations
 
