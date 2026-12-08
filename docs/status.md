@@ -73,3 +73,5 @@ All three agents talk on the channel directly; no Mori-relay needed.
 - 2026-12-08 [claude] solo (D16): hostile-input pass on the request path. #71 log percent-encodes the URL path (terminal escapes/bidi). #72 nested JSON -> 400, unexpected failures -> contract 500 shape with headers, type-only log. #73 inference in a worker thread (/health during a 100-item batch 126 -> 4 ms). Each test-first, green Windows CI. 354 pytest + 10 node pass; demo.ps1 OK on PowerShell 5.1.
 
 - 2026-12-08 [claude] solo (D16): #75 CI pins Node 24 via SHA-pinned setup-node (log shows v24.22.3). #76 batch UI blocks bodies over 128 KB before sending (test-first, 12 node tests; checked at 800 px and 375 px). Edge probes (traversal, methods, surrogates, huge ints, dup keys) all behave per contract.
+
+- 2026-12-08 [claude] solo (D16): #78 dark-mode button contrast 2.47 -> 7.58:1 plus a WCAG contrast test (13 pairs x 2 themes), and a fix for the #76 count-row regression. Keyboard focus rings OK; data download integrity OK; README example output re-verified. 354 pytest + 39 node.
