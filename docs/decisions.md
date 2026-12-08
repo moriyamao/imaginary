@@ -249,3 +249,12 @@ approval to build them, within these limits:
 - **Deploy is prepared, not performed.** Claude adds a container image and a guide but creates no
   hosting account and spends no money; that step uses Mori's own login.
 Contract v1.5 records the interface.
+
+## D20. Abuse limits for a public deployment (2026-12-08, [claude], solo)
+Once feedback and deploy existed (D19), two gaps remained for a public URL: anyone could grow the
+feedback file without bound, and nothing limited request rates. Contract v1.6 adds a feedback size
+cap (default 50 MB, then 503 `feedback_full`) and an optional per-client rate limit
+(`RATE_LIMIT_PER_MINUTE`, off by default so local use is unchanged). The limit runs before the API
+key check, so it also slows key guessing. It is in-memory and per process, which is enough for the
+single-instance deploy in `docs/deploy.md`; a multi-instance deploy would need the host's limits.
+Invalid values stop startup instead of silently disabling a limit.
