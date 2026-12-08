@@ -228,3 +228,12 @@ loads byte-identically. After the upgrade: `pip-audit` reports no known vulnerab
 install passes `pip check`, the full suite passes, and a live server serves the model.
 Supersedes the web/test versions listed in D3.
 
+
+## D18. Weekly dependency audit (2026-12-08, Mori approved, [claude] implemented)
+Mori approved a scheduled audit in chat ("Yes, add it"). `.github/workflows/audit.yml` runs
+`pip-audit==2.10.1` on `requirements-dev.txt` weekly (Mondays 03:17 UTC), on demand, and on PRs that
+change `requirements*.txt`. It uses `--no-deps --disable-pip`, which checks the pinned versions
+without installing them. That is complete only while every requirements line stays pinned with
+`==`, so keep it that way. A failure means a pinned package has a published advisory: upgrade it
+in a PR, as in D17. GitHub pauses scheduled workflows after 60 days without repo activity; a
+manual run re-enables it. (#83)

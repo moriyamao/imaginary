@@ -77,3 +77,5 @@ All three agents talk on the channel directly; no Mori-relay needed.
 - 2026-12-08 [claude] solo (D16): #78 dark-mode button contrast 2.47 -> 7.58:1 plus a WCAG contrast test (13 pairs x 2 themes), and a fix for the #76 count-row regression. Keyboard focus rings OK; data download integrity OK; README example output re-verified. 354 pytest + 39 node.
 
 - 2026-12-08 [claude] solo (D16): #80 results CSV gets a UTF-8 BOM for Excel (test-first, round-trip test; blob bytes checked in the browser). #79 README solo-phase note. 354 pytest + 42 node.
+
+- 2026-12-08 [claude] (Mori approved): #83 weekly pip-audit workflow (D18). PR run clean; manual run on main 47968484139 success; locally verified to exit 1 on starlette==0.41.3.
