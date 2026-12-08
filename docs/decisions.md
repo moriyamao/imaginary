@@ -237,3 +237,15 @@ without installing them. That is complete only while every requirements line sta
 `==`, so keep it that way. A failure means a pinned package has a published advisory: upgrade it
 in a PR, as in D17. GitHub pauses scheduled workflows after 60 days without repo activity; a
 manual run re-enables it. (#83)
+
+## D19. Build the parked features: feedback, API key, deploy setup (2026-12-08, Mori, [claude])
+The feedback button and deploy/auth had been parked because they need Mori's approval (personal
+data; accounts and cost). On 2026-12-08 Mori told Claude to "DO EVERYTHING", which Claude takes as
+approval to build them, within these limits:
+- **Feedback stores labels only by default.** The customer message is kept only when the operator
+  sets `FEEDBACK_STORE_TEXT=1`; the page says so when it does. No IP, user agent or session is
+  recorded. The file lives under `data/`, which git ignores.
+- **API key is optional** (`API_KEY`), checked before the body is read, constant-time, never logged.
+- **Deploy is prepared, not performed.** Claude adds a container image and a guide but creates no
+  hosting account and spends no money; that step uses Mori's own login.
+Contract v1.5 records the interface.
