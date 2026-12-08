@@ -41,7 +41,7 @@ that start with `= + - @` are prefixed so spreadsheets don't run them as formula
 ## 4. Close (20 s)
 
 - 77 banking intents, macro-F1 **0.891** on the single official test run (majority baseline about 0.0003).
-- 319 tests on Windows CI; fresh clone runs from the README alone.
+- 354 Python + 42 JavaScript tests on Windows CI; a fresh clone runs from the README alone.
 - Honest limits: scores are underconfident on held-out data (shown ~72% when right 88% of the
   time); English only; one label per message. Contractions are split by the tokenizer, so
   evidence can read `don` or `hasn`.
