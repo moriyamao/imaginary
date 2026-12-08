@@ -1,5 +1,6 @@
 """FastAPI service: POST /predict, GET /health, and the static web UI (contract v1)."""
 
+import hmac
 import json
 import logging
 import os
@@ -24,6 +25,7 @@ MAX_BATCH_BODY_BYTES = 131_072
 MAX_BATCH_ITEMS = 100
 MAX_MODEL_VERSION_CHARS = 100
 LABELS = frozenset(CONTRACT_LABELS)
+MIN_API_KEY_CHARS = 16
 WEB_DIR = REPO_ROOT / "web"
 HTTP_ERROR_CODES = {404: "not_found", 405: "method_not_allowed"}
 # Same-origin page with no inline code: lock everything else down.
@@ -92,11 +94,17 @@ def create_app(backend: str | None = None, model_path: str | None = None, meta_p
     store_text = os.getenv("FEEDBACK_STORE_TEXT", "0").strip() == "1"
     feedback_lock = threading.Lock()
 
+    # Contract v1.5 section 4a: optional key on the POST endpoints. Fail closed on a weak key.
+    api_key = os.getenv("API_KEY", "")
+    if api_key and len(api_key) < MIN_API_KEY_CHARS:
+        raise RuntimeError(f"API_KEY must be at least {MIN_API_KEY_CHARS} characters (or empty to disable)")
+    api_key_bytes = api_key.encode("utf-8")
+
     app = FastAPI(title="imaginary", docs_url=None, redoc_url=None, openapi_url=None)
 
     origins = [o.strip() for o in os.getenv("CORS_ORIGINS", "").split(",") if o.strip()]
     if origins:
-        app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST"], allow_headers=["Content-Type"])
+        app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST"], allow_headers=["Content-Type", "Authorization"])
 
     @app.middleware("http")
     async def log_requests(request: Request, call_next):
@@ -124,6 +132,18 @@ def create_app(backend: str | None = None, model_path: str | None = None, meta_p
         if model is None:
             return {"status": "degraded", "model_loaded": False, "model_version": None}
         return {"status": "ok", "model_loaded": True, "model_version": model.version}
+
+    def unauthorized(request: Request):
+        """Contract section 4a. Returns a 401 response, or None when no key is set or it matches."""
+        if not api_key:
+            return None
+        scheme, _, token = request.headers.get("authorization", "").partition(" ")
+        # ASGI headers arrive as latin-1; that round-trips the raw bytes for a constant-time compare.
+        if scheme.lower() == "bearer" and hmac.compare_digest(token.encode("latin-1"), api_key_bytes):
+            return None
+        response = error(401, "unauthorized", "API key missing or wrong")
+        response.headers["WWW-Authenticate"] = "Bearer"
+        return response
 
     async def read_json(request: Request, max_bytes: int):
         """Contract section 4, first three rows. Returns (payload, None) or (None, error response)."""
@@ -181,6 +201,8 @@ def create_app(backend: str | None = None, model_path: str | None = None, meta_p
 
     @app.post("/predict")
     async def predict(request: Request):
+        if denied := unauthorized(request):
+            return denied
         payload, err = await read_json(request, MAX_BODY_BYTES)
         if err:
             return err
@@ -200,6 +222,8 @@ def create_app(backend: str | None = None, model_path: str | None = None, meta_p
 
     @app.post("/predict/batch")
     async def predict_batch(request: Request):
+        if denied := unauthorized(request):
+            return denied
         payload, err = await read_json(request, MAX_BATCH_BODY_BYTES)
         if err:
             return err
@@ -225,7 +249,7 @@ def create_app(backend: str | None = None, model_path: str | None = None, meta_p
     @app.get("/config")
     def config():
         return {
-            "auth_required": False,
+            "auth_required": bool(api_key),
             "feedback": feedback_path is not None,
             "feedback_stores_text": feedback_path is not None and store_text,
         }
@@ -238,6 +262,8 @@ def create_app(backend: str | None = None, model_path: str | None = None, meta_p
 
     @app.post("/feedback")
     async def feedback(request: Request):
+        if denied := unauthorized(request):
+            return denied
         if feedback_path is None:
             return error(404, "not_found", "Not Found")
         payload, err = await read_json(request, MAX_BODY_BYTES)

@@ -23,8 +23,15 @@ let latestRequest = 0;
 // Contract v1.5 section 2a. Until /config answers, no feedback controls are shown.
 let appConfig = { auth_required: false, feedback: false, feedback_stores_text: false };
 
+// Contract v1.5 section 8: the key lives in sessionStorage, so it is gone when the tab closes.
+const keyRow = document.getElementById("key-row");
+const keyEl = document.getElementById("api-key");
+const KEY_STORAGE = "imaginary-api-key";
+keyEl.value = sessionStorage.getItem(KEY_STORAGE) ?? "";
+keyEl.addEventListener("input", () => sessionStorage.setItem(KEY_STORAGE, keyEl.value));
+
 function apiHeaders() {
-  return { "Content-Type": "application/json" };
+  return jsonHeaders(appConfig.auth_required ? keyEl.value : "");
 }
 
 async function loadConfig() {
@@ -34,6 +41,7 @@ async function loadConfig() {
   } catch {
     // Keep the defaults: the page still classifies, it just offers no feedback.
   }
+  keyRow.hidden = !appConfig.auth_required;
 }
 
 function updateControls() {
@@ -177,7 +185,7 @@ async function classify(text) {
   try {
     const res = await fetch("/predict", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: apiHeaders(),
       body: JSON.stringify({ text }),
     });
     const data = await res.json().catch(() => null);
