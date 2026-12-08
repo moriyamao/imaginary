@@ -127,9 +127,17 @@ function feedbackBody(result, correct, text, storesText) {
   return body;
 }
 
+// Contract v1.5 section 4a: the key the user typed, sent as a Bearer token (surrounding spaces from a paste dropped).
+function jsonHeaders(key) {
+  const headers = { "Content-Type": "application/json" };
+  const trimmed = (key || "").trim();
+  if (trimmed) headers.Authorization = `Bearer ${trimmed}`;
+  return headers;
+}
+
 // Node (tests) sees module.exports; the browser just gets the globals above.
 if (typeof module !== "undefined") {
   module.exports = { pretty, pct, charCount, QUEUE_NAMES, evidenceRanges, parseCsv, messagesFromCsv, nonBlank, csvCell,
     MAX_BATCH_BYTES, batchBodyBytes, batchTooLarge, resultsCsv,
-    LABELS, feedbackBody };
+    LABELS, feedbackBody, jsonHeaders };
 }

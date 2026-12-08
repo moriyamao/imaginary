@@ -86,3 +86,8 @@ label.file { display: inline-flex; align-items: center; gap: 8px; font-weight: 4
 .feedback-pick label { margin: 0; font-weight: 600; }
 .feedback select { font: inherit; font-size: .9rem; color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; max-width: 100%; }
 button.secondary:disabled { opacity: .45; cursor: not-allowed; }
+.key-row { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; font-size: .85rem; }
+.key-row[hidden] { display: none; }
+.key-row label { margin: 0; }
+.key-row input { font: inherit; color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; min-width: 0; flex: 0 1 18rem; }
+.key-row input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }

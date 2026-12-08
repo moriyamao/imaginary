@@ -124,3 +124,9 @@ test("feedbackBody sends labels only unless the server stores text", () => {
   assert.deepEqual(lib.feedbackBody(result, "lost_or_stolen_card", "secret words", true),
     { predicted: "card_arrival", correct: "lost_or_stolen_card", model_version: "m1", text: "secret words" });
 });
+
+test("jsonHeaders adds a Bearer key only when one is entered", () => {
+  assert.deepEqual(lib.jsonHeaders(""), { "Content-Type": "application/json" });
+  assert.deepEqual(lib.jsonHeaders("   "), { "Content-Type": "application/json" });
+  assert.deepEqual(lib.jsonHeaders(" abc-123 "), { "Content-Type": "application/json", Authorization: "Bearer abc-123" });
+});

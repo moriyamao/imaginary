@@ -95,7 +95,7 @@ batchForm.addEventListener("submit", async (e) => {
   try {
     const res = await fetch("/predict/batch", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: apiHeaders(),
       body: JSON.stringify({ texts: messages }),
     });
     const data = await res.json().catch(() => null);

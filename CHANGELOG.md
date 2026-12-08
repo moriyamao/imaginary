@@ -10,6 +10,9 @@ SHA-256 `69a1f667…7226`) has not changed since v1.0.
   the page which features are on (#87).
   The page asks "Was this right?" under each result; "No" offers the runners-up first, then all
   intents (#88).
+- **Optional API key (contract v1.5):** set `API_KEY` (16+ characters) to require
+  `Authorization: Bearer <key>` on the POST endpoints, checked before the body is read. The page
+  then shows a key field and keeps the key for the tab only (#89).
 - **Security:** web dependencies upgraded after `pip-audit` (FastAPI 0.165.2 / Starlette 1.10.0,
   pytest 9.2.0); no known vulnerabilities (#64, D17). CI actions pinned to commit SHAs (#65).
   The test client now uses `httpx2`, Starlette's named successor to `httpx` (#67).
