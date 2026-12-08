@@ -1,0 +1,13 @@
+# Optional Render Blueprint (see docs/deploy.md). Free plan: no cost unless you change it.
+services:
+  - type: web
+    name: imaginary
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    autoDeploy: false
+    envVars:
+      - key: API_KEY
+        generateValue: true # random secret; copy it from the dashboard to use the page
+      - key: FEEDBACK_PATH
+        value: "" # free instances have no persistent disk: keep feedback off

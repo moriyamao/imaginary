@@ -1,0 +1,45 @@
+name: container
+
+# Builds the production image and smoke-tests it: model loads, /predict works with the key,
+# 401 without it, and the process is not root. Runs when anything the image contains changes.
+on:
+  push:
+    branches: [main]
+    paths: ["Dockerfile", ".dockerignore", "requirements.txt", "api/**", "ml/explain.py", "ml/artifacts/**", "docs/*.json", "web/**", ".github/workflows/container.yml"]
+  pull_request:
+    paths: ["Dockerfile", ".dockerignore", "requirements.txt", "api/**", "ml/explain.py", "ml/artifacts/**", "docs/*.json", "web/**", ".github/workflows/container.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-smoke:
+    runs-on: ubuntu-latest
+    env:
+      KEY: ci-only-test-key-0123456789 # throwaway value for this job
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build -t imaginary:ci .
+      - name: Start the container
+        run: |
+          docker run -d --name app -p 8000:8000 -e API_KEY="$KEY" imaginary:ci
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8000/health && break; sleep 1; done
+      - name: Smoke test
+        run: |
+          set -eu
+          curl -fsS http://127.0.0.1:8000/health | grep -q '"model_loaded":true'
+          curl -fsS http://127.0.0.1:8000/config | grep -q '"auth_required":true'
+          curl -fsS http://127.0.0.1:8000/ | grep -q "Support ticket triage"
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8000/predict -H 'Content-Type: application/json' -d '{"text":"my card was charged twice"}')" = 401
+          curl -fsS -X POST http://127.0.0.1:8000/predict -H 'Content-Type: application/json' -H "Authorization: Bearer $KEY" \
+            -d '{"text":"I was charged twice for the same coffee"}' | grep -q '"label":"transaction_charged_twice"'
+          curl -fsS -X POST http://127.0.0.1:8000/feedback -H 'Content-Type: application/json' -H "Authorization: Bearer $KEY" \
+            -d '{"predicted":"card_arrival","correct":"card_arrival","model_version":"ci"}' | grep -q '"stored":true'
+          test "$(docker exec app id -u)" = 10001
+          docker exec app sh -c 'test ! -e /app/api/tests && test ! -e /app/.git'
+      - name: Container logs
+        if: always()
+        run: docker logs app 2>&1 | grep -v "$KEY" || true

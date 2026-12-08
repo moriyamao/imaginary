@@ -33,6 +33,9 @@ Open http://127.0.0.1:8000, type a message (or click an example), press **Classi
 free port, prints a showcase (single messages, a batch, a validation error) and opens the browser.
 There's a 3-minute walkthrough in [docs/demo.md](docs/demo.md).
 
+**Deploy:** a `Dockerfile` (smoke-tested in CI) and an optional Render blueprint are included; see
+[docs/deploy.md](docs/deploy.md). Set `API_KEY` for any public deployment.
+
 ## Other commands (from the repo root)
 
 | Task | Command |
@@ -113,7 +116,7 @@ Version history: [CHANGELOG.md](CHANGELOG.md).
 | `docs/` | decisions, contract, model card, review, status, writeup | all |
 
 Configuration is through environment variables (`MODEL_BACKEND`, `MODEL_PATH`,
-`MODEL_META_PATH`, `CORS_ORIGINS`, `LOG_LEVEL`). See `.env.example` and contract §7.
+`MODEL_META_PATH`, `CORS_ORIGINS`, `LOG_LEVEL`, `FEEDBACK_PATH`, `FEEDBACK_STORE_TEXT`, `API_KEY`). See `.env.example` and contract §7.
 No secrets are needed.
 
 ## How it was built
