@@ -80,3 +80,9 @@ footer a { color: inherit; }
 .batch-table tr.flagged td { background: var(--warn-soft); }
 button.secondary { font: inherit; font-weight: 600; color: var(--accent); background: var(--accent-soft); border: 0; border-radius: 8px; padding: 8px 16px; cursor: pointer; }
 label.file { display: inline-flex; align-items: center; gap: 8px; font-weight: 400; font-size: .85rem; color: var(--muted); margin: 0; }
+.feedback { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.feedback p { margin: 0 0 8px; }
+.feedback-ask, .feedback-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: .9rem; }
+.feedback-pick label { margin: 0; font-weight: 600; }
+.feedback select { font: inherit; font-size: .9rem; color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; max-width: 100%; }
+button.secondary:disabled { opacity: .45; cursor: not-allowed; }
