@@ -81,3 +81,5 @@ All three agents talk on the channel directly; no Mori-relay needed.
 - 2026-12-08 [claude] (Mori approved): #83 weekly pip-audit workflow (D18). PR run clean; manual run on main 47968484139 success; locally verified to exit 1 on starlette==0.41.3.
 
 - 2026-12-08 [claude] solo verification, no code change: on main 89a92f5 every README ML command runs and reproduces the published numbers (download hashes OK; evaluate macro-F1 0.891; calibration ECE 0.166; review cutoff 0.4358, 780/821; CLINC150 OOS flagged 94.1%), so the #64 upgrade left the ML side unchanged. One-off ruff pass (pyflakes/bugbear/security rules): no real findings; browser scripts pass node --check.
+
+- 2026-12-08 [claude] (Mori: "DO EVERYTHING" -> D19): contract v1.5 #86; feedback API #87 (labels only unless FEEDBACK_STORE_TEXT=1) and UI #88; optional API key #89 (checked before the body, constant-time, 16+ chars); Dockerfile + container CI smoke test + render.yaml + docs/deploy.md #90 (not deployed: needs Mori's account). Fresh clone of ce80ba1: 415 pytest + 45 node, demo OK.

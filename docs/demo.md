@@ -32,6 +32,9 @@ Type **"Someone used my card in another country and I don't recognise the paymen
 - Point to keep in mind: there's no "none of these" class. The review flag is the safety net,
   and it caught 94.1% of an out-of-scope benchmark (CLINC150).
 
+Under any result, **Was this right?** records feedback. Click **No** and the runners-up are
+offered first. Only the labels are stored unless the operator opts in to keeping the message.
+
 ## 3. Batch triage (50 s)
 
 Scroll to **Batch triage**, paste a few messages (one per line), and click **Run batch**. You
@@ -41,7 +44,7 @@ that start with `= + - @` are prefixed so spreadsheets don't run them as formula
 ## 4. Close (20 s)
 
 - 77 banking intents, macro-F1 **0.891** on the single official test run (majority baseline about 0.0003).
-- 354 Python + 42 JavaScript tests on Windows CI; a fresh clone runs from the README alone.
+- 415 Python + 45 JavaScript tests on Windows CI, plus a container smoke test; a fresh clone runs from the README alone.
 - Honest limits: scores are underconfident on held-out data (shown ~72% when right 88% of the
   time); English only; one label per message. Contractions are split by the tokenizer, so
   evidence can read `don` or `hasn`.

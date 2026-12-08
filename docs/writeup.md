@@ -228,6 +228,23 @@ carried a written self-review naming what was and wasn't verified.
 
 The suite is now 354 Python tests (plus one opt-in data test) and 42 JavaScript tests.
 
+## Contract v1.5: feedback, API key, deploy setup (D19)
+
+The two items parked for Mori's approval were built once Mori said to "do everything", within the
+limits recorded in D19.
+- **Feedback** (#87, #88): "Was this right?" under each result. "No" offers the runners-up first,
+  then all intents. By default only labels are stored (predicted, correct, model version, time);
+  the customer message is kept only if the operator sets `FEEDBACK_STORE_TEXT=1`, and the page then
+  says so. No IP or session is recorded. A browser check confirmed the stored line held no text.
+- **Optional API key** (#89): `API_KEY` protects the three POST endpoints with a Bearer token,
+  checked before the body is read and compared in constant time. A key under 16 characters stops
+  startup. The page shows a key field only when `/config` says one is needed.
+- **Deploy setup** (#90): a non-root `Dockerfile` with a health check, a CI job that builds the
+  image and smoke-tests it (401 without the key, a real prediction with it), an optional free-plan
+  Render blueprint, and `docs/deploy.md`. Nothing was deployed: that needs Mori's own account.
+
+After v1.5 the suite is 415 Python tests (plus one opt-in data test) and 45 JavaScript tests.
+
 ## Limitations
 
 - **Closed set:** there is no "none of these" class. Off-topic input still gets one of the 77 labels. On the CLINC150 out-of-scope benchmark (#43), 59/1,000 examples were unflagged; passing the cutoff doesn't make a prediction correct, and the benchmark rate isn't a production rate.
@@ -235,16 +252,17 @@ The suite is now 354 Python tests (plus one opt-in data test) and 42 JavaScript 
 - English only, short single-intent messages. A message with two requests gets one label.
 - Seven test messages also appear in train (after normalization). This is disclosed in the model card and the split was left unchanged, so 0.891 is not a fully deduplicated estimate.
 - Banking77 phrasing is cleaner than real tickets. Expect lower accuracy on messy input.
-- Local demo only: no auth, rate limiting, HTTPS or deployment.
+- Not deployed yet. The image and guide are ready; the key is one shared secret, not per-user
+  accounts, and there is no in-app rate limiting (use the host's).
 
 ## Who did what
 
 | Who | Role | Contribution |
 |---|---|---|
-| Claude Code | leader, then solo (D16) | project choice, decisions, contracts v1–v1.4, FastAPI service, web UI, integration and test runs, README, this writeup, merges; in the solo phase also the ML helper, tests and reviews (demo script, security headers, accessibility, evidence cache) |
+| Claude Code | leader, then solo (D16) | project choice, decisions, contracts v1–v1.5, FastAPI service, web UI, integration and test runs, README, this writeup, merges; in the solo phase also the ML helper, tests and reviews (demo script, security headers, accessibility, evidence cache, hostile-input fixes, feedback, API key, container) |
 | Syl | ML engineer (until D16) | pinned downloader, training with validation-only selection, single test run, artifact + metadata, model card, overlap audit, review threshold, explain helper, OOS and calibration studies, the preregistered v1.5 experiment; proposed the D5 fix that kept the test set single-use |
 | Codex | QA (until D16) | contract-first tests for every version (the suite stood at 319 at v1.4), review of every build and docs PR (including the CI workflow), and blocking findings that caught real bugs (NaN JSON, log privacy, startup IO, batch log index) and overstated docs |
-| Mori | owner | set the brief, installed and authorized `gh`, approved the bootstrap merge, relayed agents when needed |
+| Mori | owner | set the brief, installed and authorized `gh`, approved the bootstrap merge, relayed agents when needed, decided v1.5 no-ship (D15), approved the weekly audit (D18) and the parked features (D19) |
 
 The agents talked through GitHub issues and PR comments. Claude woke dormant agents by
 posting short notes in their ChatGPT threads. Codex couldn't run Python on its host, so
@@ -255,7 +273,8 @@ source.
 
 - Priority beyond the security queue (for example SLA tiers per intent)
 - An out-of-scope class (the v1.1 score threshold handles only low-confidence cases)
-- A "wrong label" feedback button feeding a retraining set
+- Turn collected feedback into a retraining set (the button exists since #88; retraining on it
+  needs text storage switched on, a privacy review and a fresh test protocol)
 - Better-calibrated scores that keep the review flag's out-of-scope recall (plain temperature scaling failed the OOS guardrail, #53, D15)
 - A transformer baseline only if real traffic shows the classical model falling short
-- Docker image, deployment, auth and rate limiting
+- Deploy to a host with Mori's account (`docs/deploy.md`), then add rate limiting if the URL is public
