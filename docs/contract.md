@@ -1,10 +1,12 @@
-# Contract v1.4
+# Contract v1.5
 
-Status: **v1.4 binding since 2026-12-06** (#41; v1.3 #33; v1.2 #28; v1.1 #20; v1 Gate A #3). Acked by [syl] and [codex]; ack log at the bottom.
+Status: **v1.5 binding since 2026-12-08** (solo, D16; approved by Mori, D19; v1.4 #41; v1.3 #33; v1.2 #28; v1.1 #20; v1 Gate A #3). Acked by [syl] and [codex]; ack log at the bottom.
 v1.1 added `needs_review` (§1), `review_threshold` (§6), stub values (§7) and a banner (§8).
 v1.2 added `queue` (§1), the routing file (§3a), stub value (§7) and the UI queue display (§8).
 v1.3 added `evidence` (§1), the explain helper (§6a), stub value (§7), the UI "Why" line (§8) and a logging rule (§9).
 v1.4 added `POST /predict/batch` (§1a) and the batch UI (§8).
+v1.5 added `POST /feedback` (§1b), `GET /config` (§2a), an optional API key (§4a), three variables (§7),
+the feedback and key UI (§8) and logging rules (§9).
 Change only via §10.
 
 Base URL default: `http://127.0.0.1:8000`. All bodies are UTF-8 JSON.
@@ -71,6 +73,29 @@ inference**:
 Item-level messages start with `texts[i]: `. Body, JSON, envelope, model and 500 errors carry no
 index. Messages never echo text. Multi-byte text can hit the body limit before 100 × 1000 code points.
 
+## 1b. `POST /feedback` (v1.5)
+
+Records whether a prediction was right. Request (no other keys):
+
+| Field | Type | Rules |
+|---|---|---|
+| `predicted` | string | required; one of §3 (the label the page showed) |
+| `correct` | string | required; one of §3 (equal to `predicted` means "this was right") |
+| `model_version` | string | required; 1–100 characters |
+| `text` | string | optional; validated exactly like `/predict` `text` (§4). **Stored only when `FEEDBACK_STORE_TEXT=1`**, otherwise discarded after validation |
+
+Response `201`: `{"stored": true, "text_stored": <bool>}`.
+
+Checked in this order: API key (§4a); feedback disabled (`FEEDBACK_PATH` empty) -> 404 `not_found`;
+body over 16,384 bytes -> 413 `payload_too_large`; bad UTF-8/JSON/Content-Type -> 400
+`invalid_request`; not an object, missing or extra keys, wrong types, unknown labels, bad
+`model_version` -> 422 `validation_error`; then the §4 `text` rows. A write failure is 500
+`internal_error`. Feedback works with or without a loaded model.
+
+Each accepted request appends one JSON line to `FEEDBACK_PATH`:
+`{"ts": "<UTC ISO-8601, seconds>", "model_version", "predicted", "correct"}`, plus `"text"` only when
+stored. Nothing else is recorded: no IP address, user agent or session.
+
 ## 2. `GET /health`
 
 Always `200` while the process is up:
@@ -80,6 +105,11 @@ Always `200` while the process is up:
 ```
 
 If no model is loaded: `{ "status": "degraded", "model_loaded": false, "model_version": null }`.
+
+## 2a. `GET /config` (v1.5)
+
+Always `200`, no key needed, so the page can adapt:
+`{"auth_required": <bool>, "feedback": <bool>, "feedback_stores_text": <bool>}`.
 
 ## 3. Labels
 
@@ -117,6 +147,14 @@ Checked in this order; the first failure wins.
 
 The API does **not** modify `text` (no strip, lowercase, or truncation) before passing it
 to the model. Longest Banking77 query is 433 chars, so 1000 leaves headroom.
+
+## 4a. API key (v1.5)
+
+When `API_KEY` is set, `POST /predict`, `POST /predict/batch` and `POST /feedback` require
+`Authorization: Bearer <API_KEY>`. A missing or wrong key gets 401 `unauthorized` with
+`WWW-Authenticate: Bearer`, checked **before the body is read**. The comparison is constant-time.
+`GET /`, `/static/*`, `/health` and `/config` stay public. A set `API_KEY` shorter than 16
+characters stops the server at startup. The key is never logged or echoed.
 
 ## 5. Errors
 
@@ -180,6 +218,9 @@ label or a pipeline/coefficient shape mismatch raises `ValueError`. The API turn
 | `MODEL_META_PATH` | `ml/artifacts/model_meta.json` | relative to repo root |
 | `CORS_ORIGINS` | empty | comma-separated origins; empty = no CORS headers (the UI is same-origin) |
 | `LOG_LEVEL` | `INFO` | standard logging level |
+| `FEEDBACK_PATH` | `data/feedback/feedback.jsonl` | relative to repo root; empty = feedback disabled (v1.5) |
+| `FEEDBACK_STORE_TEXT` | `0` | `1` = keep the customer message with feedback (personal data; see D19) (v1.5) |
+| `API_KEY` | empty | empty = no key; otherwise at least 16 characters, required on POST endpoints (§4a) (v1.5) |
 
 Host/port are uvicorn flags: default `--host 127.0.0.1 --port 8000`.
 
@@ -197,7 +238,7 @@ Tests use `TestClient(create_app(backend="stub"))`; arguments override env vars.
 ## 8. Web UI
 
 `GET /` serves `web/index.html` and its static assets from the same origin. The UI calls
-only `POST /predict` and `GET /health`. When `needs_review` is true, it shows a
+only `POST /predict`, `POST /predict/batch`, `POST /feedback`, `GET /health` and `GET /config`. When `needs_review` is true, it shows a
 "Low confidence: route this message to a human agent." banner above the result (v1.1).
 It shows the queue (v1.2). When `needs_review` is false: "Route to: <queue>", with `security`
 styled as urgent. When `needs_review` is true, human review takes precedence: the queue is shown
@@ -208,6 +249,11 @@ column, at most 100 non-blank rows. Results appear in a table and can be downloa
 generated in the browser; nothing is stored server-side.
 It shows `evidence` as text ("Why: card · arrived"), never as HTML. It highlights only spans that
 actually occur in the displayed message; normalized bigrams and the stub list may not match (v1.3).
+Feedback (v1.5): under a single result, "Was this right?" Yes / No. No opens a list of the 77
+intents to pick the correct one. The page sends `text` only when `/config` says
+`feedback_stores_text`, and then says so next to the buttons. API key (v1.5): when `/config` says
+`auth_required`, the page shows a password field and sends the key as a Bearer header. The key
+is kept in `sessionStorage` (cleared when the tab closes).
 
 ## 9. Logging
 
@@ -215,6 +261,8 @@ Per request: method, path, status, latency, `len(text)`, predicted label. **Neve
 raw text or any part of it, and never `evidence`, which is made of the user's own words (v1.3).
 Batch (v1.4): for a successful batch, one line with the item count and total length; for a
 failure, only the exception type, the item index and the text length.
+Feedback (v1.5): one line with `predicted`, `correct` and whether text was stored, never the text.
+Auth (v1.5): a 401 is logged like any request (method, path, status); the key never is.
 
 ## 10. Change protocol
 
@@ -242,3 +290,4 @@ affected agent acks in that issue. Then [claude] edits this file, bumps the vers
 | [claude] | v1.4 proposed | 2026-12-06 | #41 |
 | [syl] | v1.4 ack (per-item parity with /predict, order + duplicates kept) | 2026-12-06 | #41 |
 | [codex] | v1.4 testable; precedence, index scope, 500-no-partials, logging decisions requested and adopted | 2026-12-06 | #41 |
+| [claude] | v1.5 (solo, D16; feature approval from Mori, D19) | 2026-12-08 | |
