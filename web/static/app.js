@@ -20,6 +20,21 @@ function show(...nodes) {
 }
 
 let latestRequest = 0;
+// Contract v1.5 section 2a. Until /config answers, no feedback controls are shown.
+let appConfig = { auth_required: false, feedback: false, feedback_stores_text: false };
+
+function apiHeaders() {
+  return { "Content-Type": "application/json" };
+}
+
+async function loadConfig() {
+  try {
+    const res = await fetch("/config");
+    if (res.ok) appConfig = await res.json();
+  } catch {
+    // Keep the defaults: the page still classifies, it just offers no feedback.
+  }
+}
 
 function updateControls() {
   const n = charCount(textEl.value);
@@ -61,6 +76,69 @@ function renderEvidence(text, evidence) {
   return box;
 }
 
+// Contract v1.5 section 8: "Was this right?" under a single result.
+function renderFeedback(data, text) {
+  const box = el("div", { className: "feedback" });
+  const yes = el("button", { type: "button", className: "secondary" }, "Yes");
+  const no = el("button", { type: "button", className: "secondary" }, "No");
+  const ask = el("p", { className: "feedback-ask" }, "Was this right?");
+  ask.append(yes, no);
+  box.append(ask);
+  if (appConfig.feedback_stores_text) {
+    box.append(el("p", { className: "why" }, "Your answer is saved together with this message."));
+  }
+  const status = el("p", { role: "status" });
+  box.append(status);
+
+  async function send(correct, controls) {
+    controls.forEach((c) => { c.disabled = true; });
+    status.className = "why";
+    status.textContent = "Sending…";
+    try {
+      const res = await fetch("/feedback", {
+        method: "POST",
+        headers: apiHeaders(),
+        body: JSON.stringify(feedbackBody(data, correct, text, appConfig.feedback_stores_text)),
+      });
+      const body = await res.json().catch(() => null);
+      if (!res.ok) {
+        status.className = "error";
+        status.textContent = body?.error?.message ?? `Request failed (HTTP ${res.status}).`;
+        controls.forEach((c) => { c.disabled = false; });
+        return;
+      }
+      box.replaceChildren(el("p", { className: "why", role: "status" }, "Thanks, your answer was recorded."));
+    } catch {
+      status.className = "error";
+      status.textContent = "Could not reach the server. Is it running?";
+      controls.forEach((c) => { c.disabled = false; });
+    }
+  }
+
+  yes.addEventListener("click", () => send(data.label, [yes, no]));
+  no.addEventListener("click", () => {
+    yes.disabled = no.disabled = true;
+    const select = el("select", { id: "feedback-correct" });
+    select.append(el("option", { value: "" }, "Choose the correct intent…"));
+    const likely = el("optgroup", { label: "Runners-up" });
+    const runnersUp = data.top.slice(1).map((t) => t.label);
+    for (const label of runnersUp) likely.append(el("option", { value: label }, pretty(label)));
+    const all = el("optgroup", { label: "All intents" });
+    for (const label of LABELS) {
+      if (label !== data.label && !runnersUp.includes(label)) all.append(el("option", { value: label }, pretty(label)));
+    }
+    select.append(likely, all);
+    const submit = el("button", { type: "button", className: "secondary", disabled: true }, "Send");
+    select.addEventListener("change", () => { submit.disabled = !select.value; });
+    submit.addEventListener("click", () => send(select.value, [select, submit]));
+    const row = el("p", { className: "feedback-pick" });
+    row.append(el("label", { htmlFor: "feedback-correct" }, "Correct intent"), select, submit);
+    status.before(row);
+    select.focus();
+  });
+  return box;
+}
+
 function renderResult(data, text) {
   const card = el("div", { className: "card" });
   if (data.needs_review) {
@@ -87,6 +165,7 @@ function renderResult(data, text) {
   }
   card.append(el("p", { className: "kicker", style: "margin-top:18px" }, "Runners-up"), alts);
   card.append(el("p", { className: "version" }, `Model: ${data.model_version}`));
+  if (appConfig.feedback) card.append(renderFeedback(data, text));
   show(card);
 }
 
@@ -153,4 +232,5 @@ document.querySelectorAll(".chip").forEach((chip) =>
 );
 
 updateControls();
+loadConfig();
 checkHealth();

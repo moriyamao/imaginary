@@ -109,3 +109,18 @@ test("a downloaded results file loads back into the batch form unchanged", () =>
   const messages = ["Café card 💳", "a,b\nc", "plain"];
   assert.deepEqual(lib.messagesFromCsv(lib.resultsCsv(messages, messages.map(() => RESULT))), messages);
 });
+
+test("LABELS matches docs/contract-labels.json exactly", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const contract = JSON.parse(fs.readFileSync(path.join(__dirname, "../../docs/contract-labels.json"), "utf8"));
+  assert.deepEqual(lib.LABELS, contract);
+});
+
+test("feedbackBody sends labels only unless the server stores text", () => {
+  const result = { label: "card_arrival", model_version: "m1" };
+  assert.deepEqual(lib.feedbackBody(result, "card_arrival", "secret words", false),
+    { predicted: "card_arrival", correct: "card_arrival", model_version: "m1" });
+  assert.deepEqual(lib.feedbackBody(result, "lost_or_stolen_card", "secret words", true),
+    { predicted: "card_arrival", correct: "lost_or_stolen_card", model_version: "m1", text: "secret words" });
+});
