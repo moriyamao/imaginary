@@ -1,0 +1,32 @@
+name: dependency audit
+
+# Checks the pinned requirements against the PyPI/OSV advisory database. Runs weekly (new
+# advisories appear without any commit), on demand, and on PRs that change the requirements.
+# --no-deps --disable-pip audits exactly the pinned versions without installing or running them;
+# that is complete here because every line in requirements*.txt is pinned with ==.
+# A failure means a pinned package has a published vulnerability: upgrade it in a PR (see D17).
+
+on:
+  schedule:
+    - cron: "17 3 * * 1" # Mondays 03:17 UTC
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "requirements*.txt"
+      - ".github/workflows/audit.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  pip-audit:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - run: python -m pip install pip-audit==2.10.1
+      - run: python -m pip_audit -r requirements-dev.txt --no-deps --disable-pip --strict --progress-spinner off

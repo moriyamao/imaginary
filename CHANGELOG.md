@@ -33,6 +33,8 @@ SHA-256 `69a1f667…7226`) has not changed since v1.0.
   pushed onto its own line (#78).
 - **Batch download:** the results CSV starts with a UTF-8 BOM, so Excel on Windows shows accents
   and emoji correctly; re-uploading the file still works (#80).
+- **Security:** a weekly `pip-audit` workflow checks the pinned requirements for new advisories
+  (also on demand and on PRs that change requirements) (#83).
 
 ## v1.5: not shipped (D15)
 - Temperature scaling, a preregistered experiment (#53): ECE 0.194 → 0.012, but the review flag
